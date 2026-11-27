@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "proyecto",
   "version": "1.0.0",
   "description": "Proyecto de Sistemas Operativos",
@@ -20,6 +20,7 @@
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "mysql2": "^3.24.4"
   },
   "devDependencies": {

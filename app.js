@@ -11,6 +11,9 @@ const PORT = process.env.PORT || 3000;
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'src', 'views'));
 
+// Permisos por rol, usados por el menú lateral (src/views/partials/sidebar.ejs)
+app.locals.permisos = require('./src/utils/permisos');
+
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -26,7 +29,13 @@ app.use(session({
   cookie: { secure: false }
 }));
 
-// 👇 ESTA LÍNEA ES LA CLAVE: conecta el router
+// Variable global para las vistas
+app.use((req, res, next) => {
+  res.locals.usuario = req.session.usuario || null;
+  next();
+});
+
+// Rutas
 app.use('/', require('./src/routes/router'));
 
 // Arrancar servidor
