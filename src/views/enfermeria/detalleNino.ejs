@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Enfermería - <%= nino.nombre %></title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'enfermeria' }) %>
+
+        <main class="contenido">
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1>🩺 <%= nino.nombre %></h1>
+                    <a href="/enfermeria" class="btn btn-secondary">← Volver</a>
+                </div>
+                <p><strong>ID:</strong> <%= nino.id %> | <strong>Edad:</strong> <%= nino.edad_meses %> meses |
+                   <strong>Aula:</strong> <%= nino.aula_nombre || '—' %></p>
+
+                <% if (enEnfermeria) { %>
+                    <div class="alert alert-warning mt-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>⚠️ Este niño está actualmente en enfermería.</strong><br>
+                            <small>Ingresó: <%= new Date(enEnfermeria.entro_en).toLocaleString('es-MX') %></small>
+                            <% if (enEnfermeria.motivo_ingreso) { %><br><small>Motivo: <%= enEnfermeria.motivo_ingreso %></small><% } %>
+                        </div>
+                        <% if (puedeLiberar) { %>
+                            <form action="/enfermeria/<%= nino.id %>/liberar" method="POST" class="mb-0">
+                                <button type="submit" class="btn btn-success">✅ Liberar y regresar al aula</button>
+                            </form>
+                        <% } else { %>
+                            <small class="text-muted">Solo el enfermero o el admin pueden liberarlo.</small>
+                        <% } %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Historial médico</h2>
+                <form action="/enfermeria/<%= nino.id %>/historial-medico" method="POST">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Tipo de sangre</label>
+                            <select name="tipo_sangre" class="form-select">
+                                <option value="">—</option>
+                                <% ['O+','O-','A+','A-','B+','B-','AB+','AB-'].forEach(ts => { %>
+                                    <option value="<%= ts %>" <%= historialMedico && historialMedico.tipo_sangre === ts ? 'selected' : '' %>><%= ts %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="col-md-9 mb-3">
+                            <label class="form-label">Alergias</label>
+                            <input type="text" name="alergias" class="form-control"
+                                   value="<%= historialMedico ? (historialMedico.alergias || '') : '' %>">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Discapacidades / condiciones</label>
+                        <textarea name="discapacidades" class="form-control" rows="2"><%= historialMedico ? (historialMedico.discapacidades || '') : '' %></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Guardar historial</button>
+                </form>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Registrar nueva medición (peso / altura)</h2>
+                <form action="/enfermeria/<%= nino.id %>/medicion" method="POST" class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label">Peso (kg) *</label>
+                        <input type="number" step="0.01" name="peso_kg" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Altura (cm) *</label>
+                        <input type="number" step="0.01" name="altura_cm" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" name="fecha" class="form-control"
+                               value="<%= (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); })() %>">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-success w-100">Registrar medición</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="tarjeta">
+                <h2><%= enEnfermeria ? 'Registrar atención de la visita actual' : 'Registrar visita a enfermería' %></h2>
+                <form action="/enfermeria/<%= nino.id %>/visita" method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Motivo *</label>
+                            <input type="text" name="motivo" class="form-control" required value="<%= enEnfermeria && enEnfermeria.motivo_ingreso ? enEnfermeria.motivo_ingreso : '' %>">
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Peso (kg)</label>
+                            <input type="number" step="0.01" name="peso_kg" class="form-control">
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Altura (cm)</label>
+                            <input type="number" step="0.01" name="altura_cm" class="form-control">
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label">Temp (°C)</label>
+                            <input type="number" step="0.1" name="temperatura" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tratamiento aplicado</label>
+                        <textarea name="tratamiento" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Medicamento / material suministrado</label>
+                        <input type="text" name="medicamento" class="form-control" list="listaMedicamentos" placeholder="Ungüento, curita, venda...">
+                        <datalist id="listaMedicamentos">
+                            <option value="Ungüento"><option value="Curita"><option value="Venda">
+                            <option value="Gasa"><option value="Antiséptico"><option value="Compresa fría">
+                        </datalist>
+                    </div>
+                    <div class="mb-3 p-3 border rounded bg-light">
+                        <div class="form-check">
+                            <input type="checkbox" name="llamo_padres" class="form-check-input" id="chkLlamo">
+                            <label class="form-check-label fw-bold" for="chkLlamo">📞 Se llamó a los padres / tutores</label>
+                        </div>
+                        <% if (tutores.length > 0) { %>
+                            <small class="text-muted">Teléfonos:</small>
+                            <ul class="mb-0 small">
+                                <% tutores.forEach(t => { %>
+                                    <li><%= t.nombre %> (<%= t.rol %>): <strong><%= t.telefono || 'sin teléfono' %></strong></li>
+                                <% }); %>
+                            </ul>
+                        <% } else { %>
+                            <small class="text-muted">El niño no tiene tutores registrados.</small>
+                        <% } %>
+                    </div>
+                    <button type="submit" class="btn btn-warning">Registrar visita</button>
+                </form>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Historial de mediciones</h2>
+                <% if (mediciones.length === 0) { %>
+                    <p class="text-muted">Sin mediciones registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-primary">
+                            <tr><th>Fecha</th><th>Peso</th><th>Altura</th></tr>
+                        </thead>
+                        <tbody>
+                            <% mediciones.forEach(m => { %>
+                                <tr>
+                                    <td><%= new Date(m.fecha).toLocaleDateString('es-MX') %></td>
+                                    <td><%= m.peso_kg %> kg</td>
+                                    <td><%= m.altura_cm %> cm</td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Historial de visitas</h2>
+                <% if (visitas.length === 0) { %>
+                    <p class="text-muted">Sin visitas registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-warning">
+                            <tr><th>Fecha</th><th>Motivo</th><th>Temp</th><th>Tratamiento</th><th>Medicamento</th><th>Llamó padres</th><th>Responsable</th></tr>
+                        </thead>
+                        <tbody>
+                            <% visitas.forEach(v => { %>
+                                <tr>
+                                    <td><%= new Date(v.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= v.motivo %></td>
+                                    <td><%= v.temperatura ? v.temperatura + '°C' : '—' %></td>
+                                    <td><%= v.tratamiento || '—' %></td>
+                                    <td><%= v.medicamento || '—' %></td>
+                                    <td><%= Number(v.llamo_padres) === 1 ? 'Sí' : 'No' %></td>
+                                    <td><%= v.responsable_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+            <div class="tarjeta">
+                <h2>⚠️ Incidencias previas</h2>
+                <% if (incidencias.length === 0) { %>
+                    <p class="text-muted">Sin incidencias registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-danger">
+                            <tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Responsable</th><th>Foto</th></tr>
+                        </thead>
+                        <tbody>
+                            <% incidencias.forEach(i => { %>
+                                <tr>
+                                    <td><%= new Date(i.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= i.tipo %></td>
+                                    <td><%= i.descripcion || '—' %></td>
+                                    <td><%= i.responsable_nombre %></td>
+                                    <td><% if (i.foto) { %><a href="<%= i.foto %>" target="_blank">Ver</a><% } else { %>—<% } %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

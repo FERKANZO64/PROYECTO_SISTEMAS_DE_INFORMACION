@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registrar Bebé No Nato</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>body { background: #f4f4f4; padding: 40px; } .tarjeta { background: white; padding: 30px; border-radius: 8px; max-width: 600px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }</style>
+</head>
+<body>
+    <div class="tarjeta">
+        <h2>🤰 Registrar Bebé No Nato</h2>
+        
+        <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+        <form action="/ninos/crear-no-nato" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Nombre de la Madre *</label>
+                <input type="text" name="nombre_madre" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">CURP de la Madre *</label>
+                <input type="text" name="curp_madre" class="form-control" maxlength="30" required>
+            </div>
+            <hr>
+            <div class="mb-3">
+                <label class="form-label">Nombre del Bebé (Opcional)</label>
+                <input type="text" name="nombre_bebe" class="form-control" placeholder="Si aún no tiene nombre, déjalo en blanco">
+            </div>
+            <hr>
+            <h5>Apartar lugar (opcional)</h5>
+            <p class="text-muted small">Se puede apartar un lugar en un aula con máximo 4 meses de anticipación a la fecha de llegada.</p>
+            <div class="mb-3">
+                <label class="form-label">Aula</label>
+                <select name="aula_id" class="form-select" id="aulaApartado">
+                    <option value="">— No apartar lugar —</option>
+                    <% (typeof aulas !== 'undefined' ? aulas : []).forEach(a => { %>
+                        <option value="<%= a.id %>"><%= a.nombre %> (<%= a.edad_min_meses %>-<%= a.edad_max_meses %> meses)</option>
+                    <% }); %>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Fecha estimada de llegada</label>
+                <input type="date" name="fecha_llegada" class="form-control" id="fechaLlegada">
+            </div>
+            <button type="submit" class="btn btn-success w-100">Guardar Registro</button>
+            <a href="/ninos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+        </form>
+    </div>
+<script>
+        const inputLlegada = document.getElementById('fechaLlegada');
+        const limite = new Date(); limite.setMonth(limite.getMonth() + 4);
+        inputLlegada.min = new Date().toLocaleDateString('en-CA');
+        inputLlegada.max = limite.toLocaleDateString('en-CA');
+        document.getElementById('aulaApartado').addEventListener('change', e => { inputLlegada.required = !!e.target.value; });
+    </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Niño - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { background: #f4f4f4; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .tutor-card { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 900px;">
+        <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+        <% if (typeof exito !== 'undefined' && exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+        <div class="tarjeta">
+            <h2>✏️ Editar Niño: <%= nino.nombre %></h2>
+            <p class="text-muted">Modifica los datos del niño o de sus tutores.</p>
+
+            <form id="formNino" action="/ninos/editar/<%= nino.id %>" method="POST" enctype="multipart/form-data">
+                <h5 class="mt-4">1. Datos del Niño</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre completo *</label>
+                        <input type="text" name="nombre" class="form-control" value="<%= nino.nombre %>" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Fecha de Nacimiento *</label>
+                        <input type="date" name="fecha_nacimiento" class="form-control" value="<%= nino.fecha_nacimiento ? nino.fecha_nacimiento.toISOString().split('T')[0] : '' %>" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">CURP del niño</label>
+                        <input type="text" name="curp" class="form-control" maxlength="30" value="<%= nino.curp || '' %>">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Foto del niño <% if (nino.foto) { %><small class="text-muted">(deja vacío para conservar la actual)</small><% } %></label>
+                        <% if (nino.foto) { %><div class="mb-2"><img src="<%= nino.foto %>" alt="Foto" style="max-height:80px" class="rounded"></div><% } %>
+                        <input type="file" name="foto" class="form-control" accept="image/*">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Aula</label>
+                        <select name="aula_id" class="form-select">
+                            <option value="">— Sin asignar —</option>
+                            <% aulas.forEach(a => { %>
+                                <option value="<%= a.id %>" <%= nino.aula_id == a.id ? 'selected' : '' %>><%= a.nombre %> (<%= a.edad_min_meses %>-<%= a.edad_max_meses %> meses)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <hr>
+                <h5 class="mt-4">2. Tutores Vinculados</h5>
+                <div id="listaTutores"></div>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="btnAgregarTutor">+ Agregar otro tutor (Máx 6)</button>
+
+                <hr class="mt-4">
+                <button type="submit" class="btn btn-success w-100">Guardar Cambios</button>
+                <a href="/ninos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+            </form>
+        </div>
+
+        <!-- ZONA DE ADMIN: Dar de baja / Expulsar -->
+        <% if (usuario.rol === 'admin' && nino.estado === 'activo') { %>
+            <div class="tarjeta border-danger">
+                <h2 class="text-danger">Zona de Administración</h2>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Dar de baja</h5>
+                        <form action="/ninos/<%= nino.id %>/baja" method="POST">
+                            <input type="text" name="motivo" class="form-control mb-2" placeholder="Motivo (opcional)">
+                            <button type="submit" class="btn btn-secondary w-100" onclick="return confirm('¿Dar de baja?');">Dar de baja</button>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Expulsar</h5>
+                        <form action="/ninos/<%= nino.id %>/expulsar" method="POST">
+                            <input type="text" name="motivo" class="form-control mb-2" placeholder="Motivo (obligatorio)" required>
+                            <button type="submit" class="btn btn-danger w-100" onclick="return confirm('¿Expulsar?');">Expulsar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        <% } %>
+    </div>
+
+    <template id="tplTutor">
+        <div class="tutor-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Tutor <span class="num-tutor"></span></strong>
+                <button type="button" class="btn btn-sm btn-outline-danger btn-quitar">✕ Quitar</button>
+            </div>
+            <div class="mb-2">
+                <select name="tutor_tipo[]" class="form-select form-select-sm select-tipo">
+                    <option value="nuevo">Crear nuevo tutor</option>
+                    <option value="existente">Buscar tutor existente</option>
+                </select>
+            </div>
+            <div class="bloque-nuevo">
+                <div class="row">
+                    <div class="col-md-6 mb-2"><label class="form-label">Nombre *</label><input type="text" name="tutor_nombre[]" class="form-control form-control-sm input-nombre"></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">Teléfono *</label><input type="text" name="tutor_telefono[]" class="form-control form-control-sm input-telefono"></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">CURP</label><input type="text" name="tutor_curp[]" class="form-control form-control-sm input-curp" maxlength="30"></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">Usuario *</label><input type="text" name="tutor_usuario[]" class="form-control form-control-sm input-usuario"></div>
+                    <div class="col-md-6 mb-2"><label class="form-label">Contraseña *</label><input type="password" name="tutor_password[]" class="form-control form-control-sm input-password"></div>
+                </div>
+            </div>
+            <div class="bloque-existente" style="display:none;">
+                <label class="form-label">Buscar</label>
+                <div style="position: relative;">
+                    <input type="text" class="form-control form-control-sm input-buscar" placeholder="Escribe...">
+                    <input type="hidden" name="tutor_id[]" class="input-tutor-id">
+                    <div class="search-results list-group position-absolute w-100" style="display:none; z-index:100; max-height: 200px; overflow-y:auto;"></div>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <select name="tutor_rol[]" class="form-select form-select-sm">
+                        <option value="padre">Padre</option><option value="madre">Madre</option><option value="tutor">Tutor legal</option>
+                        <option value="abuelo">Abuelo</option><option value="abuela">Abuela</option><option value="tio">Tío</option><option value="tia">Tía</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check"><input type="hidden" name="tutor_puede_recoger[]" value="1" class="input-recoger"><input type="checkbox" class="form-check-input chk-recoger" checked onchange="this.previousElementSibling.value = this.checked ? '1' : '0'"><label class="form-check-label">Puede recoger</label></div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const lista = document.getElementById('listaTutores');
+        const tpl = document.getElementById('tplTutor');
+        const btnAgregar = document.getElementById('btnAgregarTutor');
+        let numTutor = 0;
+
+        function crearTutorCard(data) {
+            const clone = tpl.content.cloneNode(true);
+            const card = clone.querySelector('.tutor-card');
+            numTutor++;
+            card.querySelector('.num-tutor').textContent = numTutor;
+
+            const selectTipo = card.querySelector('.select-tipo');
+            const bloqueNuevo = card.querySelector('.bloque-nuevo');
+            const bloqueExistente = card.querySelector('.bloque-existente');
+            const inputId = card.querySelector('.input-tutor-id');
+            const inputBuscar = card.querySelector('.input-buscar');
+            const searchResults = card.querySelector('.search-results');
+
+            if (data) {
+                if (data.tipo === 'existente' || data.id) {
+                    selectTipo.value = 'existente';
+                    bloqueNuevo.style.display = 'none';
+                    bloqueExistente.style.display = 'block';
+                    inputBuscar.value = data.nombre || '';
+                    inputId.value = data.id || '';
+                }
+                if (data.rol) card.querySelector('select[name="tutor_rol[]"]').value = data.rol;
+                if (data.puede_recoger !== undefined) {
+                    const recoge = Number(data.puede_recoger) === 1;
+                    card.querySelector('.chk-recoger').checked = recoge;
+                    card.querySelector('.input-recoger').value = recoge ? '1' : '0';
+                }
+            }
+
+            selectTipo.addEventListener('change', () => {
+                if (selectTipo.value === 'nuevo') {
+                    bloqueNuevo.style.display = 'block'; bloqueExistente.style.display = 'none'; inputId.value = '';
+                } else {
+                    bloqueNuevo.style.display = 'none'; bloqueExistente.style.display = 'block';
+                }
+            });
+
+            let timeout = null;
+            inputBuscar.addEventListener('input', () => {
+                clearTimeout(timeout);
+                const q = inputBuscar.value.trim();
+                if (q.length < 2) { searchResults.style.display = 'none'; return; }
+                timeout = setTimeout(() => {
+                    fetch('/api/tutores/buscar?q=' + encodeURIComponent(q)).then(r => r.json()).then(data => {
+                        searchResults.innerHTML = '';
+                        if (data.length === 0) searchResults.innerHTML = '<div class="list-group-item">Sin resultados</div>';
+                        else data.forEach(t => {
+                            const div = document.createElement('button'); div.type = 'button'; div.className = 'list-group-item list-group-item-action';
+                            div.textContent = t.nombre;
+                            div.addEventListener('click', () => { inputBuscar.value = t.nombre; inputId.value = t.id; searchResults.style.display = 'none'; });
+                            searchResults.appendChild(div);
+                        });
+                        searchResults.style.display = 'block';
+                    });
+                }, 300);
+            });
+
+            card.querySelector('.btn-quitar').addEventListener('click', () => { card.remove(); btnAgregar.disabled = false; });
+            return card;
+        }
+
+        const MAX = 6; // HU-03
+        btnAgregar.addEventListener('click', () => {
+            if (lista.querySelectorAll('.tutor-card').length >= MAX) return;
+            lista.appendChild(crearTutorCard(null));
+            if (lista.querySelectorAll('.tutor-card').length >= MAX) btnAgregar.disabled = true;
+        });
+
+        const tutoresExistentes = <%- JSON.stringify(tutoresDelNino || []).replace(/</g, '\\u003c') %>;
+        if (tutoresExistentes.length > 0) {
+            tutoresExistentes.forEach(t => lista.appendChild(crearTutorCard({ tipo: 'existente', id: t.id, nombre: t.nombre, rol: t.rol, puede_recoger: t.puede_recoger })));
+        } else {
+            lista.appendChild(crearTutorCard(null));
+        }
+    </script>
+</body>
+</html>

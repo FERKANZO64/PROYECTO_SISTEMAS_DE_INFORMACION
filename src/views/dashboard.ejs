@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .topbar h2 { margin: 0; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .badge-rol { background: #28a745; padding: 4px 10px; border-radius: 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <div class="position-relative me-3" style="width: 300px;">
+            <input type="text" id="buscadorGlobal" class="form-control form-control-sm" placeholder="🔍 Buscar niño por ID o nombre...">
+            <div id="resultadosBusqueda" class="list-group position-absolute w-100" style="z-index:9999; display:none; max-height: 300px; overflow-y:auto;"></div>
+            </div>
+            <strong><%= usuario.name %></strong>
+            <span class="badge-rol"><%= usuario.rol.toUpperCase() %></span>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('partials/sidebar', { activo: 'dashboard' }) %>
+
+        <main class="contenido">
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+            <div class="tarjeta">
+                <h1>¡Bienvenido, <%= usuario.name %>!</h1>
+                <p><strong>Usuario:</strong> <%= usuario.usuario %></p>
+                <p><strong>Rol:</strong> <%= usuario.rol %></p>
+                <p><strong>ID:</strong> <%= usuario.id %></p>
+                 <!-- comentar cosas XD -->
+                <!--  <p>alabada sea hestia, la diosa del hogar y la pureza </p>-->
+            </div>
+            </div>
+        </main>
+    </div>
+    <script>
+document.getElementById('buscadorGlobal').addEventListener('input', function() {
+    const q = this.value.trim();
+    const resDiv = document.getElementById('resultadosBusqueda');
+    
+    if (q.length < 2) { resDiv.style.display = 'none'; return; }
+
+    fetch('/api/ninos/buscar?q=' + encodeURIComponent(q))
+        .then(r => r.json())
+        .then(data => {
+            resDiv.innerHTML = '';
+            if (data.length === 0) {
+                resDiv.innerHTML = '<div class="list-group-item text-muted">Sin resultados</div>';
+            } else {
+                data.forEach(n => {
+                    const item = document.createElement('a');
+                    item.className = 'list-group-item list-group-item-action';
+                    item.href = '/ninos/' + n.id; // Te lleva al detalle
+                    item.innerHTML = `<strong>${n.nombre}</strong> <span class="badge bg-info">ID: ${n.id}</span> <small class="text-muted">(${n.edad} meses)</small>`;
+                    resDiv.appendChild(item);
+                });
+            }
+            resDiv.style.display = 'block';
+        });
+});
+
+// Ocultar si da clic fuera
+document.addEventListener('click', function(e) {
+    if (!document.getElementById('buscadorGlobal').contains(e.target)) {
+        document.getElementById('resultadosBusqueda').style.display = 'none';
+    }
+});
+</script>
+</body>
+</html>

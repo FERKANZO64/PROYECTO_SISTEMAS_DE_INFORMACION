@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Entradas y Salidas - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'registros' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>Entradas y Salidas — <%= hoy.toLocaleDateString('es-MX') %></h1>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <p class="text-muted">Selecciona entrada o salida para cada niño.</p>
+
+                <% if (ninos.length === 0) { %>
+                    <p class="text-muted">No hay niños activos.</p>
+                <% } else { %>
+                    <table class="table table-striped">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Edad</th>
+                                <th>Aula</th>
+                                <th>Último movimiento hoy</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% ninos.forEach(n => { %>
+                                <tr>
+                                    <td><%= n.id %></td>
+                                    <td><%= n.nombre %></td>
+                                    <td><%= n.edad_meses %> meses</td>
+                                    <td><%= n.aula_nombre || '—' %></td>
+                                    <td>
+                                        <% if (n.ultimo_tipo === 'entrada') { %><span class="badge bg-success">Dentro</span>
+                                        <% } else if (n.ultimo_tipo === 'salida') { %><span class="badge bg-secondary">Salió</span>
+                                        <% } else { %><span class="badge bg-light text-dark">Sin registrar</span><% } %>
+                                    </td>
+                                    <td>
+                                        <a href="/registros/<%= n.id %>/entrada" class="btn btn-sm btn-success">⬇ Entrada</a>
+                                        <a href="/registros/<%= n.id %>/salida" class="btn btn-sm btn-warning">⬆ Salida</a>
+                                        <a href="/registros/historial/<%= n.id %>" class="btn btn-sm btn-info">📋 Historial</a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

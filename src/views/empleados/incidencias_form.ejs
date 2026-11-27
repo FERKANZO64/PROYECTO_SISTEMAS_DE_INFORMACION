@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reportar Incidencia</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 600px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'empleados' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>👔 Reportar Incidencia de Personal</h1>
+                <p class="text-muted">Registra si un empleado no llegó, no estaba en condiciones o tuvo un accidente.</p>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="/empleados/incidencias/crear" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Empleado *</label>
+                        <select name="empleado_id" class="form-select" required>
+                            <option value="">— Selecciona al empleado —</option>
+                            <% empleados.forEach(e => { %>
+                                <option value="<%= e.id %>"><%= e.name %> (<%= e.rol %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de Incidencia *</label>
+                        <select name="tipo" class="form-select" required>
+                            <option value="">— Selecciona —</option>
+                            <option value="no_llego">No llegó a trabajar</option>
+                            <option value="no_apto">Llegó en estado no apto (enfermo, etc.)</option>
+                            <option value="accidente">Sufrió un accidente en su turno</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción / Detalles</label>
+                        <textarea name="descripcion" class="form-control" rows="3" placeholder="Ej: Llegó con fiebre, se resbaló en el patio, etc."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Guardar Incidencia</button>
+                    <a href="/empleados/incidencias" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

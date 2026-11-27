@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Usuarios - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuarioActual.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('partials/sidebar', { activo: 'usuarios' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Usuarios</h1>
+                    <% if (esAdmin) { %>
+                        <a href="/usuarios/crear" class="btn btn-primary">+ Nuevo usuario</a>
+                    <% } %>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <table class="table table-striped">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% usuarios.forEach(u => { %>
+                            <tr>
+                                <td><%= u.id %></td>
+                                <td>
+                                    <%= u.name %>
+                                    <% if (u.id === usuarioActual.id) { %><span class="badge bg-success">Tú</span><% } %>
+                                </td>
+                                <td><code><%= u.usuario %></code></td>
+                                <td><span class="badge bg-info"><%= u.rol %></span></td>
+                                <td>
+                                    <% if (u.activo) { %><span class="badge bg-success">Activo</span>
+                                    <% } else { %><span class="badge bg-danger">Inactivo</span><% } %>
+                                </td>
+                                <td>
+                                    <% if (esAdmin || u.id === usuarioActual.id) { %>
+                                        <a href="/usuarios/editar/<%= u.id %>" class="btn btn-sm btn-warning">✏️ Editar</a>
+                                    <% } %>
+                                    <% if (esAdmin && u.id !== usuarioActual.id) { %>
+                                        <a href="/usuarios/toggle/<%= u.id %>" class="btn btn-sm btn-secondary">
+                                            <%= u.activo ? 'Desactivar' : 'Activar' %>
+                                        </a>
+                                        <a href="/usuarios/eliminar/<%= u.id %>" class="btn btn-sm btn-danger"
+                                           onclick="return confirm('¿Eliminar?');">🗑️</a>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

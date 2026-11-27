@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Nuevo cobro</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 800px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'cobros-ayudante' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>Nuevo cambio de ayudante</h1>
+                <p class="text-muted">El costo por cambio de ayudante es de <strong>$<%= costoFijo.toFixed(2) %></strong>.</p>
+                
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="/cobros-ayudante/crear" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Niño *</label>
+                        <select name="nino_id" id="selectNino" class="form-select" required>
+                            <option value="">— Selecciona un niño —</option>
+                            <% ninos.forEach(n => { %>
+                                <option value="<%= n.id %>" <%= ninoPreseleccionado == n.id ? 'selected' : '' %>><%= n.nombre %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="bloqueTutores" style="display:none;">
+                        <label class="form-label">Ayudante a dar de baja *</label>
+                        <select name="tutor_id" id="selectTutor" class="form-select" required>
+                            <option value="">— Primero selecciona un niño —</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Motivo</label>
+                        <input type="text" name="motivo" class="form-control" placeholder="Ej: Cambio solicitado por la familia">
+                    </div>
+
+                    <div class="mb-3 form-check bg-light p-3 rounded border" id="bloqueReemplazo" style="display:none;">
+                        <input type="checkbox" name="reemplazar" class="form-check-input" id="checkReemplazar">
+                        <label class="form-check-label fw-bold" for="checkReemplazar">
+                            ¿Reemplazar por un nuevo ayudante?
+                        </label>
+                    </div>
+
+                    <div id="formNuevoTutor" style="display:none;" class="bg-light p-3 rounded border mb-3">
+                        <h5>Datos del Nuevo Ayudante</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Nombre completo *</label>
+                                <input type="text" name="nuevo_nombre" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Teléfono</label>
+                                <input type="text" name="nuevo_telefono" class="form-control">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">CURP</label>
+                                <input type="text" name="nuevo_curp" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Registrar cobro y cambio</button>
+                    <a href="/cobros-ayudante" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const selectNino = document.getElementById('selectNino');
+        const selectTutor = document.getElementById('selectTutor');
+        const bloqueTutores = document.getElementById('bloqueTutores');
+        const bloqueReemplazo = document.getElementById('bloqueReemplazo');
+        const checkReemplazar = document.getElementById('checkReemplazar');
+        const formNuevoTutor = document.getElementById('formNuevoTutor');
+
+        // Cargar tutores cuando se selecciona un niño
+        selectNino.addEventListener('change', function() {
+            const ninoId = this.value;
+            selectTutor.innerHTML = '<option value="">Cargando...</option>';
+            
+            if (!ninoId) {
+                bloqueTutores.style.display = 'none';
+                bloqueReemplazo.style.display = 'none';
+                formNuevoTutor.style.display = 'none';
+                return;
+            }
+
+            bloqueTutores.style.display = 'block';
+            bloqueReemplazo.style.display = 'block';
+
+            // Hacemos la petición a la API que agregamos en el controlador
+            fetch('/cobros-ayudante/api/tutores/' + ninoId)
+                .then(r => r.json())
+                .then(data => {
+                    selectTutor.innerHTML = '<option value="">— Selecciona al ayudante a dar de baja —</option>';
+                    data.forEach(t => {
+                        const option = document.createElement('option');
+                        option.value = t.id;
+                        option.textContent = `${t.nombre} (${t.rol})`;
+                        selectTutor.appendChild(option);
+                    });
+                })
+                .catch(() => {
+                    selectTutor.innerHTML = '<option value="">Error al cargar ayudantes</option>';
+                });
+        });
+
+        // Mostrar u ocultar el formulario de nuevo tutor
+        checkReemplazar.addEventListener('change', function() {
+            if (this.checked) {
+                formNuevoTutor.style.display = 'block';
+                formNuevoTutor.querySelectorAll('input').forEach(i => i.required = true);
+            } else {
+                formNuevoTutor.style.display = 'none';
+                formNuevoTutor.querySelectorAll('input').forEach(i => i.required = false);
+            }
+        });
+    </script>
+</body>
+</html>

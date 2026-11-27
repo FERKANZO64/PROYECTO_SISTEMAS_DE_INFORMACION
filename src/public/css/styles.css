@@ -1,0 +1,15 @@
+.btn-register {
+    font-weight: 600;
+    color: rgb(105, 9, 194);
+    background-color: blue;
+    border-color: aquamarine;
+}
+.btn-register:hover,
+.btn-register:active {
+    color: aliceblue;
+    background-color: antiquewhite;
+    border-color: antiquewhite;
+}
+.btn-register:focus {
+    box-shadow: 0 0 0 3px rgb(121 82 179 / 0.25);
+}

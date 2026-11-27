@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de registros</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'mis-ninos' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Historial de entradas y salidas</h1>
+                    <a href="<%= usuario.rol === 'miembro' ? '/mis-ninos' : '/registros' %>" class="btn btn-secondary">← Volver</a>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (registros.length === 0) { %>
+                    <p class="text-muted">No hay registros todavía.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Fecha / Hora</th>
+                                <th>Tipo</th>
+                                <th>Tutor</th>
+                                <th>Rol</th>
+                                <th>Enfermo</th>
+                                <th>Medicina</th>
+                                <th>Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% registros.forEach(r => { %>
+                                <tr>
+                                    <td><%= new Date(r.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td>
+                                        <% if (r.tipo === 'entrada') { %><span class="badge bg-success">Entrada</span>
+                                        <% } else { %><span class="badge bg-warning text-dark">Salida</span><% } %>
+                                    </td>
+                                    <td><%= r.tutor_nombre %></td>
+                                    <td><%= r.tutor_rol || '—' %></td>
+                                    <td><%= r.enfermo ? 'Sí' : 'No' %></td>
+                                    <td><%= r.trajo_medicina ? 'Sí' : 'No' %></td>
+                                    <td><%= r.observaciones || '—' %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

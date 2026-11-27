@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Incidencias - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'incidencias' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Incidencias</h1>
+                    <a href="/incidencias/crear" class="btn btn-danger">+ Registrar incidencia</a>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (incidencias.length === 0) { %>
+                    <p class="text-muted">No hay incidencias registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-danger">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Niño</th>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Responsable</th>
+                                <% if (usuario.rol === 'admin') { %><th></th><% } %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% incidencias.forEach(i => { %>
+                                <tr>
+                                    <td><%= new Date(i.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= i.nino_nombre %></td>
+                                    <td><span class="badge bg-danger"><%= i.tipo %></span></td>
+                                    <td><%= i.descripcion || '—' %></td>
+                                    <td><%= i.responsable_nombre %></td>
+                                    <% if (usuario.rol === 'admin') { %>
+                                        <td><a href="/incidencias/eliminar/<%= i.id %>" class="btn btn-sm btn-outline-danger"
+                                               onclick="return confirm('¿Eliminar?');">🗑️</a></td>
+                                    <% } %>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

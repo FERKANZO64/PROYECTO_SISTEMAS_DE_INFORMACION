@@ -1,0 +1,18 @@
+<meta charset="UTF-8">
+<title><%= typeof titulo !== 'undefined' ? titulo : 'Guardería El Cubo' %></title>
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+    .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+    .topbar h2 { margin: 0; }
+    .contenedor { display: flex; min-height: calc(100vh - 60px); }
+    .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+    .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+    .sidebar a:hover { background: #444; }
+    .sidebar a.activo { background: #007bff; }
+    .contenido { flex: 1; padding: 30px; }
+    .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    .badge-no-nato { background-color: #6f42c1; color: white; }
+    .stat { background: #e9ecef; border-radius: 8px; padding: 20px; text-align: center; }
+    .stat h2 { margin: 0; font-size: 2.5rem; }
+</style>

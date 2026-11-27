@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Iniciar sesión - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { background: #f0f7ff; }
+        .card-login { max-width: 400px; margin: 80px auto; padding: 30px; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #007bff; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="card-login">
+        <h1>📦 Guarderia el Cubo</h1>
+        <h5 class="text-center mb-4">Iniciar sesión</h5>
+
+        <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+        <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+        <form action="/login" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Usuario</label>
+                <input type="text" name="usuario" class="form-control" placeholder="Tu usuario" required autofocus>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Contraseña</label>
+                <input type="password" name="password" class="form-control" placeholder="Tu contraseña" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Iniciar sesión</button>
+        </form>
+
+        <p class="text-muted text-center mt-3 small">
+            Si no tienes cuenta, pídele al administrador que te cree una cuenta nueva.
+        </p>
+    </div>
+</body>
+</html>

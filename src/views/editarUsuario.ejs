@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar usuario - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 600px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuarioActual.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('partials/sidebar', { activo: 'usuarios' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>Editar usuario</h1>
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="/usuarios/editar/<%= usuario.id %>" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">ID</label>
+                        <input type="text" class="form-control" value="<%= usuario.id %>" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" name="name" class="form-control" value="<%= usuario.name %>" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Usuario (login)</label>
+                        <input type="text" name="usuario" class="form-control" value="<%= usuario.usuario %>" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" value="<%= usuario.email || '' %>">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nueva contraseña (opcional)</label>
+                        <input type="password" name="password" class="form-control" minlength="6"
+                               placeholder="Dejar en blanco para no cambiar">
+                    </div>
+                    <% if (esAdmin) { %>
+                        <div class="mb-3">
+                            <label class="form-label">Rol</label>
+                            <select name="rol" class="form-select">
+                                <option value="admin" <%= usuario.rol === 'admin' ? 'selected' : '' %>>Admin</option>
+                                <option value="encargado" <%= usuario.rol === 'encargado' ? 'selected' : '' %>>Encargado</option>
+                                <option value="enfermero" <%= usuario.rol === 'enfermero' ? 'selected' : '' %>>Enfermero</option>
+                                <option value="registro" <%= usuario.rol === 'registro' ? 'selected' : '' %>>Registro</option>
+                                <option value="miembro" <%= usuario.rol === 'miembro' ? 'selected' : '' %>>Miembro</option>
+                            </select>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" name="activo" class="form-check-input" id="activo" <%= usuario.activo ? 'checked' : '' %>>
+                            <label class="form-check-label" for="activo">Cuenta activa</label>
+                        </div>
+                    <% } %>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <a href="/usuarios" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

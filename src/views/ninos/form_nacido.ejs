@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registrar Niño - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { background: #f4f4f4; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .tutor-card { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 900px;">
+        <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+        <div class="tarjeta">
+            <h2>👶 Registrar Niño</h2>
+            <p class="text-muted">Es obligatorio registrar al menos a un tutor (Padre/Madre) para poder guardar al niño.</p>
+
+            <form id="formNino" action="/ninos/crear-nacido" method="POST" enctype="multipart/form-data">
+                <h5 class="mt-4">1. Datos del Niño</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nombre completo *</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Fecha de Nacimiento *</label>
+                        <input type="date" name="fecha_nacimiento" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">CURP del niño</label>
+                        <input type="text" name="curp" class="form-control" maxlength="30">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Foto del niño</label>
+                        <input type="file" name="foto" class="form-control" accept="image/*">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Aula</label>
+                        <select name="aula_id" class="form-select">
+                            <option value="">— Sin asignar —</option>
+                            <% aulas.forEach(a => { %>
+                                <option value="<%= a.id %>"><%= a.nombre %> (<%= a.edad_min_meses %>-<%= a.edad_max_meses %> meses)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3 form-check bg-light p-3 rounded border">
+                    <input type="checkbox" name="apartar_lugar" class="form-check-input" id="apartarLugar">
+                    <label class="form-check-label fw-bold" for="apartarLugar">
+                        🤰 Apartar lugar en esta aula (máximo 4 meses)
+                    </label>
+                    <div class="text-muted small">Si marcas esta casilla, el niño ocupará un espacio en el aula como "Reservado" hasta su fecha de llegada (máximo 4 meses).</div>
+                    <div class="mt-2" id="bloqueLlegada" style="display:none;">
+                        <label class="form-label">Fecha de llegada *</label>
+                        <input type="date" name="fecha_llegada" class="form-control" id="fechaLlegada">
+                    </div>
+                </div>
+
+                <hr>
+                <h5 class="mt-4">2. Datos del Tutor (Obligatorio)</h5>
+                <p class="text-muted small">Si el tutor ya existe en el sistema, cambia el "Tipo" a "Buscar Existente".</p>
+                
+                <div id="listaTutores"></div>
+
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="btnAgregarTutor">
+                    + Agregar otro tutor (Máx 6)
+                </button>
+
+                <hr class="mt-4">
+                <button type="submit" class="btn btn-success w-100">Guardar Niño y Tutores</button>
+                <a href="/ninos" class="btn btn-secondary w-100 mt-2">Cancelar</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Template del Tutor con corchetes [] para que el servidor reciba un array -->
+    <template id="tplTutor">
+        <div class="tutor-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Tutor <span class="num-tutor"></span></strong>
+                <button type="button" class="btn btn-sm btn-outline-danger btn-quitar">✕ Quitar</button>
+            </div>
+
+            <div class="mb-2">
+                <select name="tutor_tipo[]" class="form-select form-select-sm select-tipo">
+                    <option value="nuevo">Crear nuevo tutor</option>
+                    <option value="existente">Buscar tutor existente</option>
+                </select>
+            </div>
+
+            <div class="bloque-nuevo">
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Nombre completo *</label>
+                        <input type="text" name="tutor_nombre[]" class="form-control form-control-sm input-nombre">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Teléfono *</label>
+                        <input type="text" name="tutor_telefono[]" class="form-control form-control-sm input-telefono">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">CURP</label>
+                        <input type="text" name="tutor_curp[]" class="form-control form-control-sm input-curp" maxlength="30">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Usuario (login) *</label>
+                        <input type="text" name="tutor_usuario[]" class="form-control form-control-sm input-usuario">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label">Contraseña *</label>
+                        <input type="password" name="tutor_password[]" class="form-control form-control-sm input-password">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bloque-existente" style="display:none;">
+                <label class="form-label">Buscar por nombre</label>
+                <div style="position: relative;">
+                    <input type="text" class="form-control form-control-sm input-buscar" placeholder="Escribe para buscar...">
+                    <input type="hidden" name="tutor_id[]" class="input-tutor-id">
+                    <div class="search-results list-group position-absolute w-100" style="display:none; z-index: 100; max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <label class="form-label">Rol *</label>
+                    <select name="tutor_rol[]" class="form-select form-select-sm">
+                        <option value="padre">Padre</option>
+                        <option value="madre">Madre</option>
+                        <option value="tutor">Tutor legal</option>
+                        <option value="abuelo">Abuelo</option>
+                        <option value="abuela">Abuela</option>
+                        <option value="tio">Tío</option>
+                        <option value="tia">Tía</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check">
+                        <input type="hidden" name="tutor_puede_recoger[]" value="1" class="input-recoger"><input type="checkbox" class="form-check-input chk-recoger" checked onchange="this.previousElementSibling.value = this.checked ? '1' : '0'">
+                        <label class="form-check-label">Puede recoger</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script>
+        const lista = document.getElementById('listaTutores');
+        const tpl = document.getElementById('tplTutor');
+        const btnAgregar = document.getElementById('btnAgregarTutor');
+        const MAX = 6; // HU-03: padres, tutor + 3 ayudantes
+
+        let numTutor = 0;
+
+        function crearTutorCard(data) {
+            const clone = tpl.content.cloneNode(true);
+            const card = clone.querySelector('.tutor-card');
+            numTutor++;
+            card.querySelector('.num-tutor').textContent = numTutor;
+
+            const selectTipo = card.querySelector('.select-tipo');
+            const bloqueNuevo = card.querySelector('.bloque-nuevo');
+            const bloqueExistente = card.querySelector('.bloque-existente');
+            const inputId = card.querySelector('.input-tutor-id');
+            const inputBuscar = card.querySelector('.input-buscar');
+            const searchResults = card.querySelector('.search-results');
+
+            selectTipo.addEventListener('change', () => {
+                if (selectTipo.value === 'nuevo') {
+                    bloqueNuevo.style.display = 'block';
+                    bloqueExistente.style.display = 'none';
+                    inputId.value = '';
+                } else {
+                    bloqueNuevo.style.display = 'none';
+                    bloqueExistente.style.display = 'block';
+                }
+            });
+
+            let timeout = null;
+            inputBuscar.addEventListener('input', () => {
+                clearTimeout(timeout);
+                const q = inputBuscar.value.trim();
+                if (q.length < 2) { searchResults.style.display = 'none'; return; }
+                timeout = setTimeout(() => {
+                    fetch('/api/tutores/buscar?q=' + encodeURIComponent(q))
+                        .then(r => r.json())
+                        .then(data => {
+                            searchResults.innerHTML = '';
+                            if (data.length === 0) searchResults.innerHTML = '<div class="list-group-item text-muted">Sin resultados</div>';
+                            else {
+                                data.forEach(t => {
+                                    const div = document.createElement('button');
+                                    div.type = 'button';
+                                    div.className = 'list-group-item list-group-item-action';
+                                    div.textContent = t.nombre;
+                                    div.addEventListener('click', () => {
+                                        inputBuscar.value = t.nombre;
+                                        inputId.value = t.id;
+                                        searchResults.style.display = 'none';
+                                    });
+                                    searchResults.appendChild(div);
+                                });
+                            }
+                            searchResults.style.display = 'block';
+                        });
+                }, 300);
+            });
+
+            card.querySelector('.btn-quitar').addEventListener('click', () => {
+                card.remove();
+                if (lista.querySelectorAll('.tutor-card').length < MAX) btnAgregar.disabled = false;
+            });
+
+            return card;
+        }
+
+        btnAgregar.addEventListener('click', () => {
+            if (lista.querySelectorAll('.tutor-card').length >= MAX) return;
+            lista.appendChild(crearTutorCard(null));
+            if (lista.querySelectorAll('.tutor-card').length >= MAX) btnAgregar.disabled = true;
+        });
+
+        // Mostrar la fecha de llegada solo si se aparta lugar (con límite de 4 meses)
+        const chkApartar = document.getElementById('apartarLugar');
+        const inputLlegada = document.getElementById('fechaLlegada');
+        const hoyStr = new Date().toLocaleDateString('en-CA');
+        const limite = new Date(); limite.setMonth(limite.getMonth() + 4);
+        inputLlegada.min = hoyStr;
+        inputLlegada.max = limite.toLocaleDateString('en-CA');
+        chkApartar.addEventListener('change', () => {
+            document.getElementById('bloqueLlegada').style.display = chkApartar.checked ? 'block' : 'none';
+            inputLlegada.required = chkApartar.checked;
+        });
+
+        // Agregar 1 tutor por defecto al cargar
+        lista.appendChild(crearTutorCard(null));
+
+        document.getElementById('formNino').addEventListener('submit', (e) => {
+            const cards = lista.querySelectorAll('.tutor-card');
+            if (cards.length < 1) {
+                e.preventDefault();
+                alert('ES OBLIGATORIO registrar al menos 1 tutor.');
+            }
+        });
+    </script>
+</body>
+</html>

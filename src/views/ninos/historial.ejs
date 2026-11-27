@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Historial de <%= nino.nombre %> - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: esMiembro ? 'mis-ninos' : 'ninos' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="mb-0">Expediente de <%= nino.nombre %></h1>
+                        <p class="mb-0"><strong>ID:</strong> <%= nino.id %> | <strong>Edad:</strong> <%= nino.edad_meses %> meses | <strong>Aula:</strong> <%= nino.aula_nombre || '—' %> |
+                           <strong>Estado:</strong> <span class="badge <%= nino.estado === 'activo' ? 'bg-success' : (nino.estado === 'baja' ? 'bg-secondary' : 'bg-danger') %>"><%= nino.estado === 'activo' ? 'Alta' : (nino.estado === 'baja' ? 'Baja' : 'Expulsado') %></span></p>
+                    </div>
+                    <a href="<%= esMiembro ? '/mis-ninos' : '/ninos' %>" class="btn btn-light">← Volver</a>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Datos y Tutores -->
+                <div class="col-md-6">
+                    <div class="tarjeta h-100">
+                        <h4>👨‍👩‍👧 Tutores actuales</h4>
+                        <% if (tutores.length === 0) { %><p class="text-muted">Sin tutores.</p>
+                        <% } else { %>
+                            <ul class="list-group list-group-flush">
+                                <% tutores.forEach(t => { %>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span><%= t.nombre %><% if (t.telefono) { %> <small class="text-muted">· <%= t.telefono %></small><% } %></span>
+                                        <span>
+                                            <span class="badge bg-secondary"><%= t.rol %></span>
+                                            <% if (Number(t.puede_recoger) === 1) { %><span class="badge bg-success">Puede recoger</span>
+                                            <% } else { %><span class="badge bg-light text-dark">No recoge</span><% } %>
+                                        </span>
+                                    </li>
+                                <% }); %>
+                            </ul>
+                        <% } %>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="tarjeta h-100">
+                        <h4>🩺 Historial Médico</h4>
+                        <% if (!historialMedico) { %><p class="text-muted">Sin datos médicos.</p>
+                        <% } else { %>
+                            <p><strong>Sangre:</strong> <%= historialMedico.tipo_sangre || '—' %></p>
+                            <p><strong>Alergias:</strong> <%= historialMedico.alergias || '—' %></p>
+                            <p><strong>Discapacidades:</strong> <%= historialMedico.discapacidades || '—' %></p>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+<%
+    const fechaLarga = (f) => f ? new Date(f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    const textoEstado = { alta: 'Fue dado de alta', baja: 'Fue dado de baja', expulsion: 'Fue expulsado', reincorporacion: 'Se reincorporó' };
+    const colorEstado = { alta: 'success', baja: 'secondary', expulsion: 'danger', reincorporacion: 'primary' };
+    const cuenta = (acc) => estados.filter(e => e.accion === acc).length;
+%>
+            <!-- Historial de altas, bajas, expulsiones y reincorporaciones -->
+            <div class="tarjeta">
+                <h4>📅 Historial de altas, bajas y reincorporaciones</h4>
+                <p class="mb-2">
+                    <span class="badge bg-secondary">Bajas: <%= cuenta('baja') %></span>
+                    <span class="badge bg-danger">Expulsiones: <%= cuenta('expulsion') %></span>
+                    <span class="badge bg-primary">Reincorporaciones: <%= cuenta('reincorporacion') %></span>
+                </p>
+                <% if (estados.length === 0) { %>
+                    <p class="text-muted">Sin movimientos registrados.</p>
+                <% } else { %>
+                    <ul class="list-group">
+                        <% estados.forEach(e => { %>
+                            <li class="list-group-item">
+                                <span class="badge bg-<%= colorEstado[e.accion] %> me-2"><%= e.accion === 'expulsion' ? 'Expulsión' : e.accion.charAt(0).toUpperCase() + e.accion.slice(1) %></span>
+                                <%= textoEstado[e.accion] %>
+                                <% if (e.fecha) { %>el <strong><%= fechaLarga(e.fecha) %></strong><% } else { %><em class="text-muted">(fecha no registrada)</em><% } %>
+                                <% if (e.motivo) { %><br><small class="text-muted">Motivo: <%= e.motivo %></small><% } %>
+                                <% if (e.registrado_nombre && !esMiembro) { %><small class="text-muted"> · Registró: <%= e.registrado_nombre %></small><% } %>
+                            </li>
+                        <% }); %>
+                    </ul>
+                <% } %>
+            </div>
+
+            <!-- Tutores anteriores y cambios -->
+            <div class="tarjeta">
+                <h4>🔁 Historial de tutores</h4>
+                <%
+                    const actualesIds = tutores.map(t => Number(t.id));
+                    const anteriores = [];
+                    tutoresHistorial.forEach(h => {
+                        if (h.accion === 'baja' && !actualesIds.includes(Number(h.tutor_id)) && !anteriores.some(a => a.tutor_id === h.tutor_id)) anteriores.push(h);
+                    });
+                %>
+                <h6 class="mt-2">Tutores anteriores (ya no tienen acceso a este niño)</h6>
+                <% if (anteriores.length === 0) { %>
+                    <p class="text-muted">Ninguno.</p>
+                <% } else { %>
+                    <ul>
+                        <% anteriores.forEach(a => { %>
+                            <li><strong><%= a.tutor_nombre %></strong> (<%= a.rol %>) — dado de baja el <%= fechaLarga(a.fecha) %><% if (a.motivo) { %>: <em><%= a.motivo %></em><% } %></li>
+                        <% }); %>
+                    </ul>
+                <% } %>
+                <h6 class="mt-3">Todos los movimientos</h6>
+                <% if (tutoresHistorial.length === 0) { %>
+                    <p class="text-muted">Sin movimientos registrados.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-light"><tr><th>Fecha</th><th>Tutor</th><th>Parentesco</th><th>Movimiento</th><th>Detalle</th><% if (!esMiembro) { %><th>Registró</th><% } %></tr></thead>
+                        <tbody>
+                            <% tutoresHistorial.forEach(h => { %>
+                                <tr>
+                                    <td><%= new Date(h.fecha).toLocaleString('es-MX') %></td>
+                                    <td><%= h.tutor_nombre %></td>
+                                    <td><%= h.rol %></td>
+                                    <td>
+                                        <% if (h.accion === 'alta') { %><span class="badge bg-success">Se agregó</span>
+                                        <% } else if (h.accion === 'baja') { %><span class="badge bg-danger">Se quitó</span>
+                                        <% } else { %><span class="badge bg-warning text-dark">Cambio</span><% } %>
+                                    </td>
+                                    <td><%= h.motivo || '—' %></td>
+                                    <% if (!esMiembro) { %><td><%= h.registrado_nombre || '—' %></td><% } %>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Observaciones -->
+            <div class="tarjeta">
+                <h4>📋 Observaciones</h4>
+                <% if (observaciones.length === 0) { %><p class="text-muted">Sin observaciones.</p>
+                <% } else { %>
+                    <ul class="list-group">
+                        <% observaciones.forEach(o => { %>
+                            <li class="list-group-item">
+                                <small class="text-muted"><%= new Date(o.fecha).toLocaleString('es-MX') %> - <%= o.encargado_nombre %></small><br>
+                                <%= o.texto %>
+                            </li>
+                        <% }); %>
+                    </ul>
+                <% } %>
+            </div>
+
+            <!-- Comedor -->
+            <div class="tarjeta">
+                <h4>🍽️ Historial de Comedor</h4>
+                <% if (comedor.length === 0) { %><p class="text-muted">Sin registros.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead><tr><th>Fecha</th><th>Comió</th><th>Observaciones</th><th>Registró</th></tr></thead>
+                        <tbody>
+                            <% comedor.forEach(c => { %>
+                                <tr>
+                                    <td><%= new Date(c.fecha).toLocaleDateString('es-MX') %></td>
+                                    <td><%= c.comio %></td>
+                                    <td><%= c.observaciones || '—' %></td>
+                                    <td><%= c.registrado_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Enfermería -->
+            <div class="tarjeta">
+                <h4>🩺 Visitas a Enfermería</h4>
+                <% if (enfermeria.length === 0) { %><p class="text-muted">Sin visitas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead><tr><th>Fecha</th><th>Motivo</th><th>Tratamiento</th><th>Responsable</th></tr></thead>
+                        <tbody>
+                            <% enfermeria.forEach(v => { %>
+                                <tr>
+                                    <td><%= new Date(v.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= v.motivo %></td>
+                                    <td><%= v.tratamiento || '—' %></td>
+                                    <td><%= v.responsable_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Actividades -->
+            <div class="tarjeta">
+                <h4>🎨 Historial de Actividades</h4>
+                <% if (actividades.length === 0) { %><p class="text-muted">Sin actividades registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead><tr><th>Fecha</th><th>Actividad</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <% actividades.forEach(a => { %>
+                                <tr>
+                                    <td><%= new Date(a.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= a.actividad_nombre %></td>
+                                    <td>
+                                        <% if (a.hizo) { %><span class="badge bg-success">La hizo</span>
+                                        <% } else { %><span class="badge bg-danger">No la hizo (<%= a.motivo_no %>)</span><% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Pagos -->
+            <div class="tarjeta">
+                <h4>💵 Historial de Pagos</h4>
+                <% if (pagos.length === 0) { %><p class="text-muted">Sin pagos registrados.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead><tr><th>Mes</th><th>Monto</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <% pagos.forEach(p => { %>
+                                <tr>
+                                    <td><%= p.mes ? new Date(p.mes).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }) : '—' %></td>
+                                    <td>$<%= parseFloat(p.monto).toFixed(2) %></td>
+                                    <td><% if (p.pagado) { %><span class="badge bg-success">Pagado</span><% } else { %><span class="badge bg-danger">Pendiente</span><% } %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Incidencias (HU-19) -->
+            <div class="tarjeta">
+                <h4>⚠️ Incidencias</h4>
+                <% if (incidencias.length === 0) { %><p class="text-muted">Sin incidencias.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-warning"><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Responsable</th><th>Foto</th></tr></thead>
+                        <tbody>
+                            <% incidencias.forEach(i => { %>
+                                <tr>
+                                    <td><%= new Date(i.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= i.tipo %></td>
+                                    <td><%= i.descripcion || '—' %></td>
+                                    <td><%= i.responsable_nombre %></td>
+                                    <td><% if (i.foto) { %><a href="<%= i.foto %>" target="_blank">Ver</a><% } else { %>—<% } %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Mediciones (HU-16) -->
+            <div class="tarjeta">
+                <h4>📏 Peso y altura</h4>
+                <% if (mediciones.length === 0) { %><p class="text-muted">Sin mediciones.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-info"><tr><th>Fecha</th><th>Peso</th><th>Altura</th></tr></thead>
+                        <tbody>
+                            <% mediciones.forEach(m => { %>
+                                <tr><td><%= new Date(m.fecha).toLocaleDateString('es-MX') %></td><td><%= m.peso_kg %> kg</td><td><%= m.altura_cm %> cm</td></tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <% if (!esMiembro) { %>
+            <!-- DIF -->
+            <div class="tarjeta border-danger">
+                <h4 class="text-danger">🚨 Llamadas al DIF</h4>
+                <% if (dif.length === 0) { %><p class="text-muted">No hay reportes al DIF.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-danger"><tr><th>Fecha</th><th>Motivo</th><th>Registró</th></tr></thead>
+                        <tbody>
+                            <% dif.forEach(d => { %>
+                                <tr>
+                                    <td><%= new Date(d.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= d.motivo %></td>
+                                    <td><%= d.registrado_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+            <% } %>
+
+        </main>
+    </div>
+</body>
+</html>

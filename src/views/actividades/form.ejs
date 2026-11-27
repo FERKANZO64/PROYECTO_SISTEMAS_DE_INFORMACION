@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Nueva actividad</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 700px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'actividades' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>Nueva actividad</h1>
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="/actividades/crear" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Aula *</label>
+                        <select name="aula_id" class="form-select" required>
+                            <option value="">— Selecciona —</option>
+                            <% aulas.forEach(a => { %>
+                                <option value="<%= a.id %>"><%= a.nombre %> (<%= a.edad_min_meses %>–<%= a.edad_max_meses %> meses)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de actividad *</label>
+                        <select name="tipo" class="form-select" required>
+                            <option value="">— Selecciona —</option>
+                            <option value="movimientos_suaves">Movimientos suaves de manos/pies</option>
+                            <option value="gatear">Gatear</option>
+                            <option value="caminar">Caminar</option>
+                            <option value="musica">Música</option>
+                            <option value="lectura">Lectura</option>
+                            <option value="dibujo">Dibujo</option>
+                            <option value="escritura">Escritura</option>
+                            <option value="juego">Juego libre</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea name="descripcion" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Registrar actividad</button>
+                    <a href="/actividades" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

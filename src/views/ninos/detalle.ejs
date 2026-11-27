@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><%= nino.nombre %> - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'ninos' }) %>
+
+        <main class="contenido">
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+            <% const soloConsulta = nino.estado !== 'activo'; %>
+            <% if (soloConsulta) { %>
+                <div class="alert alert-secondary">
+                    🔒 Este niño está <strong><%= nino.estado === 'baja' ? 'dado de baja' : 'expulsado' %></strong>: su información es <strong>solo de consulta</strong>.
+                    <% if (esAdmin) { %>
+                        <form action="/ninos/<%= nino.id %>/reincorporar" method="POST" class="d-inline ms-2"
+                              onsubmit="return confirm('¿Reincorporar a este niño? Volverá a estar activo.');">
+                            <button type="submit" class="btn btn-sm btn-success">↩️ Reincorporar</button>
+                        </form>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h1>
+                        <% if (nino.foto) { %><img src="<%= nino.foto %>" alt="Foto" style="height:70px;width:70px;object-fit:cover" class="rounded-circle me-2"><% } %>
+                        <%= nino.nombre %>
+                    </h1>
+                    <div>
+                        <% if (nino.estado === 'activo') { %>
+                            <a href="/ninos/editar/<%= nino.id %>" class="btn btn-warning">✏️ Editar</a>
+                        <% } %>
+                        <a href="/registros/historial/<%= nino.id %>" class="btn btn-info">📝 Historial entradas</a>
+                        <a href="/ninos" class="btn btn-secondary">← Volver</a>
+                    </div>
+                </div>
+                <p><strong>ID:</strong> <%= nino.id %></p>
+                <p><strong>Edad:</strong> <%= nino.edad_meses %> meses</p>
+                <p><strong>Fecha nacimiento:</strong> <%= nino.fecha_nacimiento ? nino.fecha_nacimiento.toISOString().split('T')[0] : '—' %></p>
+                <p><strong>CURP:</strong> <%= nino.curp || '—' %></p>
+                <p><strong>Aula:</strong> <%= nino.aula_nombre || '— Sin asignar —' %></p>
+                <p><strong>Estado:</strong>
+                    <% if (nino.estado === 'activo') { %><span class="badge bg-success">Activo</span>
+                    <% } else if (nino.estado === 'baja') { %><span class="badge bg-secondary">Baja</span>
+                        <% if (nino.motivo_baja) { %><br><small>Motivo: <%= nino.motivo_baja %></small><% } %>
+                    <% } else { %><span class="badge bg-danger">Expulsado</span>
+                        <% if (nino.motivo_baja) { %><br><small>Motivo: <%= nino.motivo_baja %></small><% } %>
+                    <% } %>
+                </p>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Tutores vinculados (<%= tutores.length %>/6)</h2>
+                <% if (tutores.length === 0) { %>
+                    <p class="text-muted">No hay tutores vinculados.</p>
+                <% } else { %>
+                    <table class="table table-sm">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Rol</th>
+                                <th>Teléfono</th>
+                                <th>CURP</th>
+                                <th>Foto</th>
+                                <th>Puede recoger</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% tutores.forEach(t => { %>
+                                <tr>
+                                    <td><%= t.id %></td>
+                                    <td><%= t.nombre %></td>
+                                    <td><span class="badge bg-info"><%= t.rol %></span></td>
+                                    <td><%= t.telefono || '—' %></td>
+                                    <td><%= t.curp || '—' %></td>
+                                    <td><% if (t.foto) { %><img src="<%= t.foto %>" alt="Foto" style="height:40px;width:40px;object-fit:cover" class="rounded"><% } else { %>—<% } %></td>
+                                    <td>
+                                        <% if (t.puede_recoger) { %><span class="badge bg-success">Sí</span>
+                                        <% } else { %><span class="badge bg-secondary">No</span><% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>         
+            </div>
+
+            <div class="tarjeta">
+                <h2>Historial médico</h2>
+                <form action="/ninos/<%= nino.id %>/historial" method="POST">
+                    <fieldset <%= soloConsulta ? 'disabled' : '' %>>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Tipo de sangre</label>
+                            <select name="tipo_sangre" class="form-select">
+                                <option value="">—</option>
+                                <% ['O+','O-','A+','A-','B+','B-','AB+','AB-'].forEach(ts => { %>
+                                    <option value="<%= ts %>" <%= historialMedico && historialMedico.tipo_sangre === ts ? 'selected' : '' %>><%= ts %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="col-md-9 mb-3">
+                            <label class="form-label">Alergias</label>
+                            <input type="text" name="alergias" class="form-control"
+                                   value="<%= historialMedico ? (historialMedico.alergias || '') : '' %>">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Discapacidades / condiciones</label>
+                        <textarea name="discapacidades" class="form-control" rows="2"><%= historialMedico ? (historialMedico.discapacidades || '') : '' %></textarea>
+                    </div>
+                    <% if (!soloConsulta) { %><button type="submit" class="btn btn-primary">Guardar historial médico</button><% } %>
+                    </fieldset>
+                </form>
+            </div>
+
+            <!-- HU-04: Documentos del niño y sus tutores -->
+            <div class="tarjeta">
+                <h2>📄 Documentos (CURP, identificación...)</h2>
+                <% if (!soloConsulta && ['admin', 'registro', 'encargado'].includes(usuario.rol)) { %>
+                    <form action="/ninos/<%= nino.id %>/documentos" method="POST" enctype="multipart/form-data" class="row g-2 mb-3">
+                        <div class="col-md-3">
+                            <select name="tutor_id" class="form-select">
+                                <option value="">Del niño</option>
+                                <% tutores.forEach(t => { %><option value="<%= t.id %>">Tutor: <%= t.nombre %></option><% }); %>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="tipo" class="form-select" required>
+                                <option value="CURP">CURP</option>
+                                <option value="INE">INE / Identificación</option>
+                                <option value="Acta de nacimiento">Acta de nacimiento</option>
+                                <option value="Comprobante de domicilio">Comprobante de domicilio</option>
+                                <option value="Autorización para recoger">Autorización para recoger</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="file" name="archivo" class="form-control" accept="image/*,.pdf" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Subir</button>
+                        </div>
+                    </form>
+                <% } %>
+                <% if (documentos.length === 0) { %>
+                    <p class="text-muted">No hay documentos subidos.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-primary">
+                            <tr><th>De</th><th>Tipo</th><th>Archivo</th><th>Subido por</th><th>Fecha</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <% documentos.forEach(d => { %>
+                                <tr>
+                                    <td><%= d.tutor_nombre ? 'Tutor: ' + d.tutor_nombre : 'Niño' %></td>
+                                    <td><%= d.tipo %></td>
+                                    <td><a href="<%= d.archivo %>" target="_blank"><%= d.nombre_original || 'Ver archivo' %></a></td>
+                                    <td><%= d.subido_por_nombre %></td>
+                                    <td><%= new Date(d.fecha).toLocaleDateString('es-MX') %></td>
+                                    <td>
+                                        <% if (!soloConsulta && ['admin', 'registro', 'encargado'].includes(usuario.rol)) { %>
+                                            <form action="/ninos/<%= nino.id %>/documentos/<%= d.id %>/eliminar" method="POST" class="mb-0"
+                                                  onsubmit="return confirm('¿Eliminar este documento?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">🗑️</button>
+                                            </form>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- SECCIÓN NUEVA: LLAMADAS AL DIF -->
+            <div class="tarjeta border-danger">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="text-danger">🚨 Llamadas al DIF</h2>
+                    <% if (!soloConsulta) { %>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modalDif">
+                        ☎️ Llamar al DIF
+                    </button>
+                    <% } %>
+                </div>
+                
+                <% if (llamadasDif.length === 0) { %>
+                    <p class="text-muted">No se ha llamado al DIF para este niño.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-danger">
+                            <tr><th>Fecha / Hora</th><th>Motivo</th><th>Descripción</th><th>Registrado por</th></tr>
+                        </thead>
+                        <tbody>
+                            <% llamadasDif.forEach(d => { %>
+                                <tr>
+                                    <td><%= new Date(d.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><strong><%= d.motivo %></strong></td>
+                                    <td><%= d.descripcion || '—' %></td>
+                                    <td><%= d.registrado_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <!-- Modal DIF -->
+            <div class="modal fade" id="modalDif" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <form action="/ninos/<%= nino.id %>/dif" method="POST">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">🚨 Reportar Llamada al DIF</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Motivo de la llamada *</label>
+                                    <select name="motivo" class="form-select" required>
+                                        <option value="">— Selecciona el motivo —</option>
+                                        <option value="Padres no llegaron por el niño">Padres no llegaron por el niño</option>
+                                        <option value="Niño llegó con signos de maltrato">Niño llegó con signos de maltrato</option>
+                                        <option value="Niño llegó sin supervisión">Niño llegó sin supervisión</option>
+                                        <option value="Sospecha de abuso">Sospecha de abuso</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Descripción / Detalles adicionales</label>
+                                    <textarea name="descripcion" class="form-control" rows="3" placeholder="Explica lo que sucedió..."></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-danger">Confirmar llamada al DIF</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+    <script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .stat { background: #e9ecef; border-radius: 8px; padding: 20px; text-align: center; }
+        .stat h2 { margin: 0; font-size: 2.5rem; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'reportes' }) %>
+
+        <main class="contenido">
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+            <div class="tarjeta">
+                <h1>📊 Reportes generales</h1>
+                <p class="text-muted">Mes actual: <%= new Date(mesActual + 'T12:00:00').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }) %></p>
+
+                <div class="row mt-3">
+                    <div class="col-md-3"><div class="stat"><h2><%= totalActivos %></h2><p>Niños activos</p></div></div>
+                    <div class="col-md-3"><div class="stat"><h2><%= totalBajas %></h2><p>Bajas</p></div></div>
+                    <div class="col-md-3"><div class="stat"><h2><%= totalExpulsados %></h2><p>Expulsados</p></div></div>
+                    <div class="col-md-3"><div class="stat"><h2>$<%= parseFloat(ingresosMes).toFixed(2) %></h2><p>Ingresos del mes</p></div></div>
+                </div>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Pagos pendientes del mes</h2>
+                <% if (pendientes.length === 0) { %>
+                    <p class="text-success">✅ Todos los niños tienen pago registrado este mes.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-danger">
+                            <tr><th>Niño</th><th>Aula</th><th>Estado</th></tr>
+                        </thead>
+                        <tbody>
+                            <% pendientes.forEach(p => { %>
+                                <tr>
+                                    <td><%= p.nombre %></td>
+                                    <td><%= p.aula_nombre || '—' %></td>
+                                    <td><span class="badge bg-danger">Pendiente</span></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Niños por aula</h2>
+                <table class="table table-sm table-striped">
+                    <thead class="table-primary">
+                        <tr><th>Aula</th><th>Total niños activos</th></tr>
+                    </thead>
+                    <tbody>
+                        <% porAula.forEach(a => { %>
+                            <tr>
+                                <td><%= a.aula_nombre %></td>
+                                <td><%= a.total %></td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tarjeta">
+                <h2>Bajas y expulsiones recientes</h2>
+                <% if (bajasList.length === 0) { %>
+                    <p class="text-muted">Sin bajas ni expulsiones registradas.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-warning">
+                            <tr><th>Nombre</th><th>Estado</th><th>Motivo</th><th>Fecha</th></tr>
+                        </thead>
+                        <tbody>
+                            <% bajasList.forEach(b => { %>
+                                <tr>
+                                    <td><%= b.nombre %></td>
+                                    <td>
+                                        <% if (b.estado === 'baja') { %><span class="badge bg-secondary">Baja</span>
+                                        <% } else { %><span class="badge bg-danger">Expulsado</span><% } %>
+                                    </td>
+                                    <td><%= b.motivo_baja || '—' %></td>
+                                    <td><%= new Date(b.created_at).toLocaleDateString('es-MX') %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

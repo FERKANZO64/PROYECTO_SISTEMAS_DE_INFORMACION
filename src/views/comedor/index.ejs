@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Comedor - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'comedor' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>Comedor — <%= new Date(hoy + 'T12:00:00').toLocaleDateString('es-MX') %></h1>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (ninos.length === 0) { %>
+                    <p class="text-muted">No hay niños activos.</p>
+                <% } else { %>
+                    <table class="table table-sm table-striped">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Niño</th>
+                                <th>Edad</th>
+                                <th>Aula</th>
+                                <th>Hoy</th>
+                                <th>Registrar / Actualizar</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% ninos.forEach(n => { %>
+                                <tr>
+                                    <td><%= n.nombre %></td>
+                                    <td><%= n.edad_meses %> meses</td>
+                                    <td><%= n.aula_nombre || '—' %></td>
+                                    <td>
+                                        <% if (n.comio) { %>
+                                            <span class="badge bg-<%= n.comio === 'no' ? 'danger' : (n.comio === 'poco' ? 'warning text-dark' : 'success') %>">
+                                                <%= n.comio === 'todo_y_mas' ? 'Comió todo y más' :
+                                                    n.comio === 'todo' ? 'Comió todo' :
+                                                    n.comio === 'poco' ? 'Comió poco' : 'No comió' %>
+                                            </span>
+                                        <% } else { %>
+                                            <span class="badge bg-light text-dark">Sin registrar</span>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <form action="/comedor/<%= n.id %>" method="POST" class="d-flex gap-1">
+                                            <select name="comio" class="form-select form-select-sm" required>
+                                                <option value="no" <%= n.comio === 'no' ? 'selected' : '' %>>No comió</option>
+                                                <option value="poco" <%= n.comio === 'poco' ? 'selected' : '' %>>Poco</option>
+                                                <option value="todo" <%= n.comio === 'todo' ? 'selected' : '' %>>Todo</option>
+                                                <option value="todo_y_mas" <%= n.comio === 'todo_y_mas' ? 'selected' : '' %>>Todo y más</option>
+                                            </select>
+                                            <input type="text" name="observaciones" class="form-control form-control-sm"
+                                                   placeholder="Obs." value="<%= n.observaciones || '' %>">
+                                            <button type="submit" class="btn btn-sm btn-success">✓</button>
+                                        </form>
+                                    </td>
+                                    <td><a href="/comedor/historial/<%= n.id %>" class="btn btn-sm btn-info">📋</a></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

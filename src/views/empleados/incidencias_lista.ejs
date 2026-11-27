@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Incidencias de Empleados</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'empleados' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Incidencias del Personal</h1>
+                    <a href="/empleados/incidencias/crear" class="btn btn-primary">+ Reportar Incidencia</a>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (incidencias.length === 0) { %>
+                    <p class="text-muted">No hay incidencias registradas.</p>
+                <% } else { %>
+                    <table class="table table-striped">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Empleado</th>
+                                <th>Rol</th>
+                                <th>Tipo de Incidencia</th>
+                                <th>Descripción</th>
+                                <th>Registrado por</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% incidencias.forEach(i => { %>
+                                <tr>
+                                    <td><%= new Date(i.fecha_hora).toLocaleString('es-MX') %></td>
+                                    <td><%= i.empleado_nombre %></td>
+                                    <td><span class="badge bg-secondary"><%= i.empleado_rol %></span></td>
+                                    <td>
+                                        <% if (i.tipo === 'no_llego') { %><span class="badge bg-danger">No llegó</span>
+                                        <% } else if (i.tipo === 'no_apto') { %><span class="badge bg-warning text-dark">No apto</span>
+                                        <% } else if (i.tipo === 'accidente') { %><span class="badge bg-info">Accidente</span>
+                                        <% } else { %><span class="badge bg-dark">Otro</span><% } %>
+                                    </td>
+                                    <td><%= i.descripcion || '—' %></td>
+                                    <td><%= i.registrador_nombre %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

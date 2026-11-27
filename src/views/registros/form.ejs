@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><%= tipo === 'entrada' ? 'Entrada' : 'Salida' %> - <%= nino.nombre %></title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 700px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'registros' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1><%= tipo === 'entrada' ? '📥 Registrar Entrada' : '📤 Registrar Salida' %></h1>
+                <h4><%= nino.nombre %> <small class="text-muted">(ID <%= nino.id %>, <%= nino.edad_meses %> meses)</small></h4>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="/registros/<%= nino.id %>/<%= tipo %>" method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">¿Quién <%= tipo === 'entrada' ? 'trae' : 'recoge' %> al niño? *</label>
+                        <select name="tutor_id" class="form-select" required>
+                            <option value="">— Selecciona un tutor autorizado —</option>
+                            <% tutores.forEach(t => { %>
+                                <option value="<%= t.id %>"><%= t.nombre %> (<%= t.rol %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Documentos presentados</label>
+                        <div class="form-check">
+                            <input type="checkbox" name="documento_curp_nino" class="form-check-input" id="d1">
+                            <label class="form-check-label" for="d1">CURP del niño</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="documento_curp_tutor" class="form-check-input" id="d2">
+                            <label class="form-check-label" for="d2">CURP del tutor</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="documento_ine_tutor" class="form-check-input" id="d3">
+                            <label class="form-check-label" for="d3">INE del tutor</label>
+                        </div>
+                    </div>
+
+                    <% if (tipo === 'entrada' && materiales && materiales.length > 0) { %>
+                        <div class="alert alert-warning">
+                            <h5 class="alert-heading">⚠️ Materiales Solicitados</h5>
+                            <p class="mb-2">Este niño tiene materiales solicitados. <strong>Marca los que haya traído</strong> (si falta alguno, no podrás aceptarlo):</p>
+                            <% materiales.forEach(m => { %>
+                                <div class="form-check mb-1">
+                                    <input type="checkbox" name="materiales_traidos" value="<%= m.id %>" class="form-check-input" id="mat-<%= m.id %>">
+                                    <label class="form-check-label fw-bold" for="mat-<%= m.id %>">
+                                        <%= m.nombre %>
+                                    </label>
+                                </div>
+                            <% }); %>
+                        </div>
+                    <% } %>
+
+                    <% if (tipo === 'entrada') { %>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="enfermo" class="form-check-input" id="chkEnfermo">
+                                <label class="form-check-label" for="chkEnfermo"><strong>El niño llegó enfermo</strong></label>
+                            </div>
+                        </div>
+                        <div class="mb-3" id="bloqueMedicina" style="display:none;">
+                            <div class="form-check">
+                                <input type="checkbox" name="trajo_medicina" class="form-check-input" id="chkMedicina">
+                                <label class="form-check-label" for="chkMedicina"><strong>Trajo medicina</strong></label>
+                            </div>
+                            <small class="text-danger">Si viene enfermo sin medicina, NO se recibe.</small>
+                        </div>
+                    <% } %>
+
+                    <div class="mb-3 p-3 border rounded">
+                        <label class="form-label fw-bold">¿Llegó / sale con alguna lesión?</label>
+                        <select name="lesion" class="form-select mb-2" id="selLesion">
+                            <option value="ninguna">Sin lesión</option>
+                            <option value="lesion">Lesión</option>
+                            <option value="moreton">Moretón</option>
+                            <option value="raspon">Raspón</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                        <div id="bloqueFotoLesion" style="display:none;">
+                            <label class="form-label">Foto de la lesión</label>
+                            <input type="file" name="foto_lesion" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+                    <script>
+                        document.getElementById('selLesion').addEventListener('change', e => {
+                            document.getElementById('bloqueFotoLesion').style.display = e.target.value === 'ninguna' ? 'none' : 'block';
+                        });
+                    </script>
+
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success">
+                        <%= tipo === 'entrada' ? 'Registrar entrada' : 'Registrar salida' %>
+                    </button>
+                    <a href="/registros" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <% if (tipo === 'entrada') { %>
+        <script>
+            document.getElementById('chkEnfermo').addEventListener('change', function() {
+                document.getElementById('bloqueMedicina').style.display = this.checked ? 'block' : 'none';
+                if (!this.checked) document.getElementById('chkMedicina').checked = false;
+            });
+        </script>
+    <% } %>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Bebés en Gestación</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { background: #f4f4f4; padding: 40px; }
+        .tarjeta { background: white; padding: 30px; border-radius: 8px; max-width: 900px; margin: 0 auto; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="tarjeta">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>🤰 Bebés en Gestación (No Natos)</h2>
+            <a href="/ninos/crear-no-nato" class="btn btn-warning">+ Registrar otro</a>
+        </div>
+        
+        <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+        <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+        <table class="table table-striped">
+            <thead class="table-warning">
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre del Bebé</th>
+                    <th>Madre</th>
+                    <th>CURP Madre</th>
+                    <th>Fecha de Registro</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (noNatos.length === 0) { %>
+                    <tr><td colspan="5" class="text-center text-muted">No hay bebés en gestación registrados.</td></tr>
+                <% } else { %>
+                    <% noNatos.forEach(n => { %>
+                        <tr>
+                            <td><%= n.id %></td>
+                            <td><%= n.nombre_bebe || '— Sin nombre —' %></td>
+                            <td><%= n.nombre_madre %></td>
+                            <td><%= n.curp_madre %></td>
+                            <td><%= new Date(n.fecha_registro).toLocaleDateString('es-MX') %></td>
+                        </tr>
+                    <% }); %>
+                <% } %>
+            </tbody>
+        </table>
+        <a href="/ninos" class="btn btn-secondary mt-3">← Volver a Niños</a>
+    </div>
+</body>
+</html>

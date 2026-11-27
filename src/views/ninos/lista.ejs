@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Niños - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .badge-no-nato { background-color: #6f42c1; color: white; }
+        .badge-reservado { background-color: #17a2b8; color: white; }
+        .aula-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; margin-bottom: 15px; background: #fafafa; }
+        .aula-card.casi-llena { border-color: #ffc107; background: #fff8e1; }
+        .aula-card.llena { border-color: #dc3545; background: #ffe9ec; }
+        .nino-resaltado { background: #fff3cd !important; font-weight: bold; }
+        .lista-ninos { margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'ninos' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Niños</h1>
+                    <a href="/ninos/crear" class="btn btn-primary">+ Nuevo Registro</a>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <div class="position-relative mb-4" style="max-width: 400px;">
+                    <input type="text" id="buscadorGlobal" class="form-control" placeholder="🔍 Buscar niño por ID o nombre...">
+                    <div id="resultadosBusqueda" class="list-group position-absolute w-100" style="z-index:9999; display:none; max-height: 300px; overflow-y:auto;"></div>
+                </div>
+
+                <% if (aulas.length === 0 && sinAula.length === 0) { %>
+                    <p class="text-muted">No hay niños ni aulas registradas.</p>
+                <% } else { %>
+
+                    <% aulas.forEach(aula => { %>
+                        <div class="aula-card <%= aula.alerta === 'llena' ? 'llena' : (aula.alerta === 'casi_llena' ? 'casi-llena' : '') %>"
+                             data-aula-id="<%= String(aula.id) %>">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-0">
+                                        🏫 <%= aula.nombre %>
+                                        <small class="text-muted">(<%= aula.edad_min_meses %>–<%= aula.edad_max_meses %> meses)</small>
+                                    </h5>
+                                    <small class="text-muted">
+                                        Encargado: <%= aula.encargado_nombre || '— Sin asignar —' %>
+                                        | Niños: <strong><%= aula.total %>/15</strong>
+                                        <% if (aula.alerta === 'llena') { %>
+                                            <span class="badge bg-danger ms-2">AULA LLENA</span>
+                                        <% } else if (aula.alerta === 'casi_llena') { %>
+                                            <span class="badge bg-warning text-dark ms-2">CASI LLENA</span>
+                                        <% } %>
+                                    </small>
+                                </div>
+                                <button class="btn btn-sm btn-info" type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#aula-<%= aula.id %>">
+                                    👁️ Ver niños
+                                </button>
+                            </div>
+
+                            <div class="collapse lista-ninos" id="aula-<%= aula.id %>">
+                                <% if (aula.ninos.length === 0) { %>
+                                    <p class="text-muted mt-2 mb-0">No hay niños en esta aula.</p>
+                                <% } else { %>
+                                    <table class="table table-sm table-striped mt-2 mb-0">
+                                        <thead class="table-primary">
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Nombre</th>
+                                                <th>Edad</th>
+                                                <th>Estado</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% aula.ninos.forEach(n => { %>
+                                                <tr data-nino-id="<%= n.id %>">
+                                                    <td><%= n.id %></td>
+                                                    <td>
+                                                        <%= n.nombre %>
+                                                        <% if (n.es_no_nato === 1) { %>
+                                                            <span class="badge badge-no-nato ms-2">No Nato</span>
+                                                        <% } %>
+                                                        <% if (n.reservado === 1) { %>
+                                                            <span class="badge badge-reservado ms-2">⏳ Apartado</span>
+                                                        <% } %>
+                                                        <% if (n.en_enfermeria) { %>
+                                                            <span class="badge bg-danger ms-2">🩺 En enfermería</span>
+                                                        <% } %>
+                                                    </td>
+                                                    <td><%= n.es_no_nato === 1 ? 'En gestación' : n.edad_meses + ' meses' %></td>
+                                                    <td>
+                                                        <% if (n.estado === 'activo') { %><span class="badge bg-success">Activo</span>
+                                                        <% } else if (n.estado === 'baja') { %><span class="badge bg-secondary">Baja</span>
+                                                        <% } else { %><span class="badge bg-danger">Expulsado</span><% } %>
+                                                    </td>
+                                                    <td>
+                                                        <a href="/ninos/<%= n.id %>" class="btn btn-sm btn-info">👁️ Ver</a>
+                                                        <% if (esAdmin) { %>
+                                                            <a href="/ninos/historial/<%= n.id %>" class="btn btn-sm btn-dark">📋 Historial</a>
+                                                        <% } %>
+                                                        <% if (esEncargado && n.estado === 'activo') { %>
+                                                            <button type="button" class="btn btn-sm btn-primary"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalCambio<%= n.id %>">
+                                                                🔀 Solicitar cambio
+                                                            </button>
+                                                        <% } %>
+                                                        <% if (n.estado === 'activo' && !n.en_enfermeria) { %>
+                                                            <button type="button" class="btn btn-sm btn-danger"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalEnfermeria<%= n.id %>">
+                                                                🩺 Enfermería
+                                                            </button>
+                                                        <% } %>
+                                                        <% if (n.estado === 'activo') { %>
+                                                            <button type="button" class="btn btn-sm btn-dark"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalDif<%= n.id %>">
+                                                                🚨 DIF
+                                                            </button>
+                                                            <a href="/ninos/editar/<%= n.id %>" class="btn btn-sm btn-warning">✏️ Editar</a>
+                                                        <% } %>
+                                                    </td>
+                                                </tr>
+                                            <% }); %>
+                                        </tbody>
+                                    </table>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <% aula.ninos.forEach(n => { %>
+                            <!-- Modal Solicitar Cambio -->
+                            <% if (esEncargado && n.estado === 'activo') { %>
+                                <div class="modal fade" id="modalCambio<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/solicitudes/cambio-aula" method="POST">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">🔀 Solicitar cambio de aula</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <p><strong>Aula actual:</strong> <%= aula.nombre %></p>
+                                                    <input type="hidden" name="nino_id" value="<%= n.id %>">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo del cambio *</label>
+                                                        <textarea name="motivo" class="form-control" rows="3" required
+                                                                  placeholder="Explica por qué solicitas el cambio de aula..."></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-primary">Enviar solicitud al admin</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+
+                            <!-- Modal Enfermería -->
+                            <% if (n.estado === 'activo' && !n.en_enfermeria) { %>
+                                <div class="modal fade" id="modalEnfermeria<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/enfermeria/<%= n.id %>/ingresar" method="POST">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">🩺 Enviar a enfermería</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo de ingreso a enfermería *</label>
+                                                        <textarea name="motivo" class="form-control" rows="3" required></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Confirmar envío</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+
+                            <!-- Modal DIF -->
+                            <% if (n.estado === 'activo') { %>
+                                <div class="modal fade" id="modalDif<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/ninos/<%= n.id %>/dif" method="POST">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title">🚨 Reportar Llamada al DIF</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo de la llamada *</label>
+                                                        <select name="motivo" class="form-select" required>
+                                                            <option value="">— Selecciona el motivo —</option>
+                                                            <option value="Padres no llegaron por el niño">Padres no llegaron por el niño</option>
+                                                            <option value="Niño llegó con signos de maltrato">Niño llegó con signos de maltrato</option>
+                                                            <option value="Niño llegó sin supervisión">Niño llegó sin supervisión</option>
+                                                            <option value="Sospecha de abuso">Sospecha de abuso</option>
+                                                            <option value="Otro">Otro</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Descripción / Detalles adicionales</label>
+                                                        <textarea name="descripcion" class="form-control" rows="3"></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Confirmar llamada al DIF</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+                        <% }); %>
+                    <% }); %>
+
+                    <% if (sinAula.length > 0) { %>
+                        <div class="aula-card" data-aula-id="0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-0">📂 Sin aula asignada</h5>
+                                    <small class="text-muted">Niños: <strong><%= sinAula.length %></strong></small>
+                                </div>
+                                <button class="btn btn-sm btn-info" type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#aula-0">
+                                    👁️ Ver niños
+                                </button>
+                            </div>
+                            <div class="collapse lista-ninos" id="aula-0">
+                                <table class="table table-sm table-striped mt-2 mb-0">
+                                    <thead class="table-primary">
+                                        <tr><th>ID</th><th>Nombre</th><th>Edad</th><th>Estado</th><th>Acciones</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <% sinAula.forEach(n => { %>
+                                            <tr data-nino-id="<%= n.id %>">
+                                                <td><%= n.id %></td>
+                                                <td>
+                                                    <%= n.nombre %>
+                                                    <% if (n.es_no_nato === 1) { %><span class="badge badge-no-nato ms-2">No Nato</span><% } %>
+                                                    <% if (n.reservado === 1) { %><span class="badge badge-reservado ms-2">⏳ Apartado</span><% } %>
+                                                    <% if (n.en_enfermeria) { %><span class="badge bg-danger ms-2">🩺 En enfermería</span><% } %>
+                                                </td>
+                                                <td><%= n.es_no_nato === 1 ? 'En gestación' : n.edad_meses + ' meses' %></td>
+                                                <td>
+                                                    <% if (n.estado === 'activo') { %><span class="badge bg-success">Activo</span>
+                                                    <% } else if (n.estado === 'baja') { %><span class="badge bg-secondary">Baja</span>
+                                                    <% } else { %><span class="badge bg-danger">Expulsado</span><% } %>
+                                                </td>
+                                                <td>
+                                                    <a href="/ninos/<%= n.id %>" class="btn btn-sm btn-info">👁️ Ver</a>
+                                                    <% if (esAdmin) { %>
+                                                        <a href="/ninos/historial/<%= n.id %>" class="btn btn-sm btn-dark">📋 Historial</a>
+                                                    <% } %>
+                                                    <% if (esEncargado && n.estado === 'activo') { %>
+                                                        <button type="button" class="btn btn-sm btn-primary"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#modalCambio<%= n.id %>">
+                                                            🔀 Solicitar cambio
+                                                        </button>
+                                                    <% } %>
+                                                    <% if (n.estado === 'activo' && !n.en_enfermeria) { %>
+                                                        <button type="button" class="btn btn-sm btn-danger"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#modalEnfermeria<%= n.id %>">
+                                                            🩺 Enfermería
+                                                        </button>
+                                                    <% } %>
+                                                    <% if (n.estado === 'activo') { %>
+                                                        <button type="button" class="btn btn-sm btn-dark"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#modalDif<%= n.id %>">
+                                                            🚨 DIF
+                                                        </button>
+                                                        <a href="/ninos/editar/<%= n.id %>" class="btn btn-sm btn-warning">✏️ Editar</a>
+                                                    <% } %>
+                                                </td>
+                                            </tr>
+                                        <% }); %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <% sinAula.forEach(n => { %>
+                            <!-- Modales para Sin Aula -->
+                            <% if (esEncargado && n.estado === 'activo') { %>
+                                <div class="modal fade" id="modalCambio<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/solicitudes/cambio-aula" method="POST">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">🔀 Solicitar cambio de aula</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <input type="hidden" name="nino_id" value="<%= n.id %>">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo del cambio *</label>
+                                                        <textarea name="motivo" class="form-control" rows="3" required></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-primary">Enviar solicitud al admin</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+                            <% if (n.estado === 'activo' && !n.en_enfermeria) { %>
+                                <div class="modal fade" id="modalEnfermeria<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/enfermeria/<%= n.id %>/ingresar" method="POST">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">🩺 Enviar a enfermería</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo de ingreso a enfermería *</label>
+                                                        <textarea name="motivo" class="form-control" rows="3" required></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Confirmar envío</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+                            <% if (n.estado === 'activo') { %>
+                                <div class="modal fade" id="modalDif<%= n.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <form action="/ninos/<%= n.id %>/dif" method="POST">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title">🚨 Reportar Llamada al DIF</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p><strong>Niño:</strong> <%= n.nombre %> (ID <%= n.id %>)</p>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Motivo de la llamada *</label>
+                                                        <select name="motivo" class="form-select" required>
+                                                            <option value="">— Selecciona el motivo —</option>
+                                                            <option value="Padres no llegaron por el niño">Padres no llegaron por el niño</option>
+                                                            <option value="Niño llegó con signos de maltrato">Niño llegó con signos de maltrato</option>
+                                                            <option value="Niño llegó sin supervisión">Niño llegó sin supervisión</option>
+                                                            <option value="Sospecha de abuso">Sospecha de abuso</option>
+                                                            <option value="Otro">Otro</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Descripción / Detalles adicionales</label>
+                                                        <textarea name="descripcion" class="form-control" rows="3"></textarea>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-danger">Confirmar llamada al DIF</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% } %>
+                        <% }); %>
+                    <% } %>
+
+                <% } %>
+            </div>
+
+            <% if (esAdmin) { %>
+                <!-- Solo admin: niños dados de baja o expulsados (solo consulta hasta reincorporarlos) -->
+                <div class="tarjeta border border-secondary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h4 class="mb-0">🗂️ Niños dados de baja / expulsados</h4>
+                            <small class="text-muted">Solo consulta. Para editar su información primero hay que reincorporarlos.</small>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#listaInactivos">
+                            👁️ Ver (<%= inactivos.length %>)
+                        </button>
+                    </div>
+                    <div class="collapse mt-3" id="listaInactivos">
+                        <% if (inactivos.length === 0) { %>
+                            <p class="text-muted mb-0">No hay niños dados de baja ni expulsados.</p>
+                        <% } else { %>
+                            <table class="table table-sm table-striped mb-0">
+                                <thead class="table-secondary">
+                                    <tr><th>ID</th><th>Nombre</th><th>Estado</th><th>Motivo</th><th>Fecha</th><th>Última aula</th><th>Veces</th><th>Acciones</th></tr>
+                                </thead>
+                                <tbody>
+                                    <% inactivos.forEach(n => { %>
+                                        <tr data-nino-id="<%= n.id %>">
+                                            <td><%= n.id %></td>
+                                            <td><%= n.nombre %></td>
+                                            <td>
+                                                <% if (n.estado === 'baja') { %><span class="badge bg-secondary">Baja</span>
+                                                <% } else { %><span class="badge bg-danger">Expulsado</span><% } %>
+                                            </td>
+                                            <td><%= n.motivo_baja || '—' %></td>
+                                            <td><%= n.fecha_baja ? new Date(n.fecha_baja).toLocaleDateString('es-MX') : '—' %></td>
+                                            <td><%= n.aula_nombre || '—' %></td>
+                                            <td><small>Bajas: <%= Number(n.veces_baja || 0) %> · Expulsiones: <%= Number(n.veces_expulsion || 0) %> · Reincorp.: <%= Number(n.veces_reincorporacion || 0) %></small></td>
+                                            <td>
+                                                <a href="/ninos/<%= n.id %>" class="btn btn-sm btn-info">👁️ Ver</a>
+                                                <a href="/ninos/historial/<%= n.id %>" class="btn btn-sm btn-dark">📋 Historial</a>
+                                                <form action="/ninos/<%= n.id %>/reincorporar" method="POST" class="d-inline"
+                                                      onsubmit="return confirm('¿Reincorporar a este niño? Volverá a estar activo.');">
+                                                    <button type="submit" class="btn btn-sm btn-success">↩️ Reincorporar</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+        </main>
+    </div>
+
+    <script>
+        document.getElementById('buscadorGlobal').addEventListener('input', function() {
+            const q = this.value.trim().toLowerCase();
+            const resDiv = document.getElementById('resultadosBusqueda');
+
+            if (q.length < 2) {
+                resDiv.style.display = 'none';
+                document.querySelectorAll('.aula-card').forEach(c => c.style.order = '');
+                document.querySelectorAll('tr[data-nino-id]').forEach(tr => tr.classList.remove('nino-resaltado'));
+                return;
+            }
+
+            let primeraAulaCoincidente = null;
+            document.querySelectorAll('.aula-card').forEach(aulaCard => {
+                let coincide = false;
+                aulaCard.querySelectorAll('tr[data-nino-id]').forEach(tr => {
+                    const texto = tr.textContent.toLowerCase();
+                    if (texto.includes(q)) {
+                        tr.classList.add('nino-resaltado');
+                        coincide = true;
+                    } else {
+                        tr.classList.remove('nino-resaltado');
+                    }
+                });
+                if (coincide) {
+                    aulaCard.style.order = '-1';
+                    if (!primeraAulaCoincidente) primeraAulaCoincidente = aulaCard;
+                    const collapse = aulaCard.querySelector('.collapse');
+                    if (collapse) collapse.classList.add('show');
+                } else {
+                    aulaCard.style.order = '';
+                }
+            });
+
+            if (primeraAulaCoincidente) {
+                primeraAulaCoincidente.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            fetch('/api/ninos/buscar?q=' + encodeURIComponent(this.value.trim()))
+                .then(r => r.json())
+                .then(data => {
+                    resDiv.innerHTML = '';
+                    if (data.length === 0) {
+                        resDiv.innerHTML = '<div class="list-group-item text-muted">Sin resultados</div>';
+                    } else {
+                        data.forEach(n => {
+                            const item = document.createElement('a');
+                            item.className = 'list-group-item list-group-item-action';
+                            item.href = '/ninos/' + n.id;
+                            let badge = n.es_no_nato === 1 ? '<span class="badge badge-no-nato ms-2">No Nato</span>' : '';
+                            let edad = n.es_no_nato === 1 ? 'En gestación' : n.edad + ' meses';
+                            item.innerHTML = `<strong>${n.nombre}</strong> ${badge} <span class="badge bg-info ms-2">ID: ${n.id}</span> <small class="text-muted">(${edad})</small>`;
+                            resDiv.appendChild(item);
+                        });
+                    }
+                    resDiv.style.display = 'block';
+                });
+        });
+
+        document.addEventListener('click', function(e) {
+            const input = document.getElementById('buscadorGlobal');
+            if (input && !input.contains(e.target)) {
+                document.getElementById('resultadosBusqueda').style.display = 'none';
+            }
+        });
+    </script>
+    <script src="/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

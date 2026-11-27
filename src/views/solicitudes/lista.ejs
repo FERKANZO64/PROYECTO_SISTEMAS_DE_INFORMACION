@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Solicitudes - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'solicitudes' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Solicitudes</h1>
+                    <% if (usuario.rol === 'encargado') { %>
+                        <a href="/solicitudes/crear" class="btn btn-primary">+ Nueva solicitud</a>
+                    <% } %>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (solicitudes.length === 0) { %>
+                    <p class="text-muted">No hay solicitudes.</p>
+                <% } else { %>
+                    <% solicitudes.forEach(s => { %>
+                        <div class="card mb-3 border-<%= s.estado === 'pendiente' ? 'warning' : (s.estado === 'aprobada' ? 'success' : 'danger') %>">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <h5 class="card-title">
+                                        <% if (s.tipo === 'cambio_aula') { %>🔀 Cambio de aula
+                                        <% } else if (s.tipo === 'revision_enfermeria') { %>🩺 Revisión enfermería
+                                        <% } else { %>📩 <%= s.tipo %>
+                                        <% } %>
+                                        — <%= s.nino_nombre %>
+                                    </h5>
+                                    <span class="badge bg-<%= s.estado === 'pendiente' ? 'warning text-dark' : (s.estado === 'aprobada' ? 'success' : 'danger') %>">
+                                        <%= s.estado.toUpperCase() %>
+                                    </span>
+                                </div>
+
+                                <p class="card-text"><strong>Motivo:</strong> <%= s.motivo %></p>
+                                <p class="text-muted small">
+                                    Aula actual: <strong><%= s.nino_aula_nombre || '— Sin aula —' %></strong>
+                                    | Solicitado por: <strong><%= s.solicitante_nombre %></strong> (<%= s.solicitante_rol %>) →
+                                    Dirigido a: <strong><%= s.destinatario_nombre %></strong> (<%= s.destinatario_rol %>)
+                                    | <%= new Date(s.creada_en).toLocaleString('es-MX') %>
+                                </p>
+
+                                <% if (s.respuesta) { %>
+                                    <div class="alert alert-secondary py-2 mb-2">
+                                        <strong>Respuesta:</strong> <%= s.respuesta %>
+                                        <% if (s.resuelta_en) { %>
+                                            <br><small class="text-muted">Resuelta: <%= new Date(s.resuelta_en).toLocaleString('es-MX') %></small>
+                                        <% } %>
+                                    </div>
+                                <% } %>
+
+                                <% if (s.estado === 'pendiente' && (usuario.rol === 'admin' || usuario.id === s.destinatario_id)) { %>
+                                    <form action="/solicitudes/<%= s.id %>/resolver" method="POST" class="mt-2">
+                                        <% if (s.tipo === 'cambio_aula') { %>
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small mb-1">Aula destino (obligatorio para aprobar):</label>
+                                                    <select name="aula_destino_id" class="form-select form-select-sm">
+                                                        <option value="">— Selecciona aula destino —</option>
+                                                        <% aulas.forEach(a => { %>
+                                                            <% if (a.id !== s.nino_aula_id) { %>
+                                                                <option value="<%= a.id %>"><%= a.nombre %> (<%= a.edad_min_meses %>–<%= a.edad_max_meses %> meses)</option>
+                                                            <% } %>
+                                                        <% }); %>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        <% } %>
+                                        <div class="row g-2">
+                                            <div class="col-md-8">
+                                                <input type="text" name="respuesta" class="form-control form-control-sm"
+                                                       placeholder="Respuesta (opcional)">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="submit" name="accion" value="aprobada" class="btn btn-sm btn-success w-100">
+                                                    ✓ Aprobar
+                                                </button>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <button type="submit" name="accion" value="rechazada" class="btn btn-sm btn-danger w-100">
+                                                    ✕ Rechazar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% }); %>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

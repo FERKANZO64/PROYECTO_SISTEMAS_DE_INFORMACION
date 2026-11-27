@@ -1,0 +1,10 @@
+<div class="topbar">
+    <h2>📦 Guardería El Cubo</h2>
+    <div>
+        <strong><%= usuario ? usuario.name : 'Invitado' %></strong>
+        <% if (usuario && usuario.rol) { %>
+            <span class="badge bg-success ms-2"><%= usuario.rol.toUpperCase() %></span>
+        <% } %>
+        <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+    </div>
+</div>

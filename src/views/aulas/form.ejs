@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title><%= aula ? 'Editar' : 'Nueva' %> aula - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 600px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'aulas' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1><%= aula ? 'Editar aula' : 'Nueva aula' %></h1>
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+
+                <form action="<%= aula ? '/aulas/editar/' + aula.id : '/aulas/crear' %>" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del aula *</label>
+                        <input type="text" name="nombre" class="form-control" value="<%= aula ? aula.nombre : '' %>" required
+                               placeholder="Ej: Bebés, Sala A, Sala B, Sala C...">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Edad mínima (meses) *</label>
+                            <input type="number" name="edad_min_meses" class="form-control"
+                                   value="<%= aula ? aula.edad_min_meses : '' %>" min="0" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Edad máxima (meses) *</label>
+                            <input type="number" name="edad_max_meses" class="form-control"
+                                   value="<%= aula ? aula.edad_max_meses : '' %>" min="0" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Encargado</label>
+                        <select name="encargado_id" class="form-select">
+                            <option value="">— Sin asignar —</option>
+                            <% encargados.forEach(e => { %>
+                                <option value="<%= e.id %>" <%= aula && aula.encargado_id == e.id ? 'selected' : '' %>>
+                                    <%= e.name %>
+                                </option>
+                            <% }); %>
+                        </select>
+                        <small class="text-muted">Solo aparecen usuarios con rol "encargado".</small>
+                    </div>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <a href="/aulas" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

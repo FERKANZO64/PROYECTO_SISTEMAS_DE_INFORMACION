@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis niños - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #28a745; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenido { padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; max-width: 900px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo — Miembro</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenido">
+        <div class="tarjeta">
+            <h1>Mis niños</h1>
+            <p class="text-muted">Solo puedes ver a los niños con los que estás vinculado.</p>
+
+            <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+            <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+            <% if (ninos.length === 0) { %>
+                <p class="text-muted">Aún no estás vinculado a ningún niño.</p>
+            <% } else { %>
+                <table class="table table-striped">
+                    <thead class="table-success">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Edad</th>
+                            <th>Aula</th>
+                            <th>Tu rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% ninos.forEach(n => { %>
+                            <tr>
+                                <td><%= n.id %></td>
+                                <td><%= n.nombre %></td>
+                                <td><%= n.edad_meses %> meses</td>
+                                <td><%= n.aula_nombre || '—' %></td>
+                                <td><span class="badge bg-info"><%= n.mi_rol %></span></td>
+                                <td><a href="/mis-ninos/<%= n.id %>/historial" class="btn btn-sm btn-primary">📂 Expediente</a> <a href="/registros/historial/<%= n.id %>" class="btn btn-sm btn-info">📝 Entradas/Salidas</a></td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            <% } %>
+        </div>
+    </div>
+</body>
+</html> 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Aplicar Actividad - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 8px; max-width: 700px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'actividades' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <h1>👨‍🏫 Aplicar Actividad a un Aula</h1>
+                <p class="text-muted">El sistema registrará la actividad a los niños que estén <strong>dentro del aula en este momento</strong>. Los ausentes o en enfermería se registrarán como "No la hicieron".</p>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <form action="/actividades/aplicar" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Actividad del Catálogo *</label>
+                        <select name="actividad_id" class="form-select" required>
+                            <option value="">— Selecciona una actividad —</option>
+                            <% actividades.forEach(a => { %>
+                                <option value="<%= a.id %>"><%= a.nombre %> (Rec: <%= a.edad_min_meses || 0 %>-<%= a.edad_max_meses || '∞' %> meses)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Aula *</label>
+                        <select name="aula_id" class="form-select" required>
+                            <option value="">— Selecciona el aula —</option>
+                            <% aulas.forEach(a => { %>
+                                <option value="<%= a.id %>"><%= a.nombre %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Registrar Actividad en el Aula</button>
+                    <a href="/actividades" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

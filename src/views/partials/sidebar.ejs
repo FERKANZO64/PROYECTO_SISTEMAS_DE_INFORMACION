@@ -1,0 +1,6 @@
+<%# Menú lateral: solo muestra los módulos a los que el rol del usuario puede entrar (ver src/utils/permisos.js) %>
+<nav class="sidebar">
+    <% (locals.permisos ? locals.permisos.menuPara(locals.usuario ? locals.usuario.rol : null) : []).forEach(item => { %>
+        <a href="<%= item.href %>" class="<%= typeof activo !== 'undefined' && activo === item.key ? 'activo' : '' %>"><%= item.texto %></a>
+    <% }); %>
+</nav>

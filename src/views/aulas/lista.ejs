@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Aulas - Guardería El Cubo</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        .topbar { background: #007bff; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .contenedor { display: flex; min-height: calc(100vh - 60px); }
+        .sidebar { width: 220px; background: #333; color: white; padding: 20px 0; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; }
+        .sidebar a:hover { background: #444; }
+        .sidebar a.activo { background: #007bff; }
+        .contenido { flex: 1; padding: 30px; }
+        .tarjeta { background: white; padding: 20px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h2>📦 Guardería El Cubo</h2>
+        <div>
+            <strong><%= usuario.name %></strong>
+            <a href="/logout" class="btn btn-sm btn-light ms-3">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="contenedor">
+        <%- include('../partials/sidebar', { activo: 'aulas' }) %>
+
+        <main class="contenido">
+            <div class="tarjeta">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1>Aulas</h1>
+                    <a href="/aulas/crear" class="btn btn-primary">+ Nueva aula</a>
+                </div>
+
+                <% if (error) { %><div class="alert alert-danger"><%= error %></div><% } %>
+                <% if (exito) { %><div class="alert alert-success"><%= exito %></div><% } %>
+
+                <% if (aulas.length === 0) { %>
+                    <p class="text-muted">No hay aulas creadas.</p>
+                <% } else { %>
+                    <table class="table table-striped">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Edad mín (meses)</th>
+                                <th>Edad máx (meses)</th>
+                                <th>Encargado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% aulas.forEach(a => { %>
+                                <tr>
+                                    <td><%= a.id %></td>
+                                    <td><%= a.nombre %></td>
+                                    <td><%= a.edad_min_meses %></td>
+                                    <td><%= a.edad_max_meses %></td>
+                                    <td><%= a.encargado_nombre || '— Sin asignar —' %></td>
+                                    <td>
+                                        <a href="/aulas/editar/<%= a.id %>" class="btn btn-sm btn-warning">✏️ Editar</a>
+                                        <a href="/aulas/eliminar/<%= a.id %>" class="btn btn-sm btn-danger"
+                                           onclick="return confirm('¿Eliminar aula?');">🗑️</a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                <% } %>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
